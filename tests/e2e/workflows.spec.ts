@@ -217,15 +217,31 @@ test('comparison cancellation and replacement cannot publish a stale result', as
   await nav(p, 'comparison')
   await input(p, 'Choose File A').setInputFiles(fixture(Buffer.from('test')))
   await expect(btn(p, 'Choose File B')).toBeEnabled()
-  await input(p, 'Choose File B').evaluate((el: HTMLInputElement) => {
-    const d = new DataTransfer()
-    d.items.add(new File([new Uint8Array(32 * 1024 ** 2)], 'previous.bin'))
-    el.files = d.files
-    el.dispatchEvent(new Event('change', { bubbles: true }))
+  // Hold the real result until after replacement, regardless of worker speed.
+  const pending = await p.evaluateHandle(() => {
+    const post = Worker.prototype.postMessage
+    const held: { release?: () => void } = {}
+    Worker.prototype.postMessage = function (message) {
+      Worker.prototype.postMessage = post
+      const receive = this.onmessage!
+      this.onmessage = (event) => {
+        if (event.data.kind !== 'analysis') return receive.call(this, event)
+        held.release = () => receive.call(this, event)
+      }
+      post.call(this, message, {})
+    }
+    return held
   })
+  await input(p, 'Choose File B').setInputFiles(fixture(Buffer.from('different'), 'previous.bin'))
+  await p.waitForFunction((held) => !!held.release, pending)
   await btn(p, 'Cancel comparison').click()
   await expect(p.getByRole('alert')).toContainText('cancelled')
   await input(p, 'Choose File B').setInputFiles(fixture(Buffer.from('test'), 'replacement.bin'))
+  await expect(p.locator('main')).toContainText('file bytes are identical')
+  await pending.evaluate(async (held) => {
+    held.release!()
+    await new Promise(requestAnimationFrame)
+  })
   await expect(p.locator('main')).toContainText('file bytes are identical')
   await expect(p.locator('main')).not.toContainText('previous.bin')
 })
