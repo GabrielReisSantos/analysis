@@ -1,6 +1,31 @@
 # Development log
 
-## Unreleased • 2026-12-21
+## 0.7.0 • Local development • 2026-12-21
+
+Control Flow added bounded block analysis and SVG export. Reviewed desktop and mobile layouts. See the [roadmap](docs/RE_ROADMAP.md). Full verification passed 190 unit, 99 end-to-end, 72 privacy, 12 security, 12 enrichment, three performance, 186 extracted browser, 40 HTTP and five inventory cases. Two clean builds matched all 19 outputs. Local work only.
+
+## 0.6.1 • Local development • 2026-12-21
+
+Cross-References added evidence history and exact source ranges. A visual review caught and corrected a caller label on plain branches. See the [roadmap](docs/RE_ROADMAP.md). Full verification passed 187 unit, 96 end-to-end, 72 privacy, 12 security, 12 enrichment, three performance, 183 extracted browser, 40 HTTP and five inventory cases. Two clean builds matched all 19 outputs. Local work only.
+
+## 0.6.0 • Local development • 2026-12-21
+
+Function Explorer added declared symbols, entry points, direct-call candidates and evidence-backed annotations. See the [roadmap](docs/RE_ROADMAP.md). Full verification passed 183 unit, 93 end-to-end, 72 privacy, 12 security, 12 enrichment, three performance, 180 extracted browser, 40 HTTP and five inventory cases. Two clean builds matched all 19 outputs. Local work only.
+
+## 0.5.1 • Local development • 2026-12-21
+
+Instruction inspector added typed operands, register and memory access, flag effects and Learning mode guidance. No runtime values. [Roadmap](docs/RE_ROADMAP.md) continues with Function Explorer.
+
+- Full verification passed 178 unit, 90 end-to-end, 72 privacy, 12 security, 12 enrichment, three performance, 177 extracted browser, 40 HTTP and five inventory cases. Two clean builds matched all 19 outputs. Reviewed the learning layout in Chromium. No new dependency or CSP change.
+
+## 0.5.0 • Local development • 2026-12-21
+
+[Reverse Engineering](docs/RE_ROADMAP.md) at `/#reverse` adds section-limited x86/x64 disassembly, exact addresses, paged search, navigation, Hex Explorer and evidence comments. Try the static arithmetic record. The [approved iced-x86 adapter](docs/RE_DECODER.md) is worker-only. Hosted worker headers remain unverified.
+
+- Passed 175 unit, 87 web workflow, 72 privacy, 12 security, 12 mocked provider and three performance checks. Fixed the preview cache header and the offline inventory limit. After a Firefox comment round-trip failure, made keyboard focus synchronous and passed six repetitions. All 174 extracted browser, 40 HTTP and five tamper checks passed. Two clean builds matched all 19 outputs. Reviewed desktop and mobile, verified development mode and compared the lesson with GNU objdump 2.46.
+- Continued locally from develop at 36f8909. No publication.
+
+## Earlier work • 2026-12-21
 
 The [URL & Domain Intelligence Center](docs/URL_INTELLIGENCE.md) adds ten views, calendar ages, scoped certificate history, DNS and mail policy interpretation, historical evidence, a filterable timeline and report-ready findings. Paste an address at `/#url`. Use **Review passive lookups** or **Review DNS queries** on the development server or opt-in preview. The standard and offline bundles omit online clients. Registration is limited to .com and .net, CT to a partial page of unexpired root issuances. Hosting and reputation history require supplied records. No live target or domain was queried during verification.
 

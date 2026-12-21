@@ -3,7 +3,7 @@ import type { Analysis, Job } from '../workers/protocol'
 export const groups = [
   ['Workspace', 'overview', 'file', 'findings'],
   ['Casework', 'case', 'notebook', 'comparison', 'timeline', 'reports'],
-  ['Analysis', 'strings', 'hex', 'entropy', 'structure', 'ioc', 'url', 'decoder'],
+  ['Analysis', 'strings', 'hex', 'entropy', 'structure', 'reverse', 'ioc', 'url', 'decoder'],
   ['Resources', 'learning', 'docs'],
   ['System', 'privacy', 'settings', 'about'],
 ] as const
@@ -22,6 +22,7 @@ export const titles = {
   hex: 'Hex Explorer',
   entropy: 'Entropy',
   structure: 'File Structure',
+  reverse: 'Reverse Engineering',
   ioc: 'IOC Explorer',
   learning: 'Learning Lab',
   docs: 'Documentation',
@@ -48,6 +49,8 @@ export type Workspace = {
   bookmarks: Bookmark[]
   bookmark: (span: Span) => Bookmark | undefined
   save: (s: Span, label: string, note?: string) => void
+  saveLink: (span: Span, label: string, observed: string) => void
+  annotateFunction: (s: Span, name: string, note: string, observation: string) => void
   inspectUrl: (s: Span, value: string) => void
   decode: (s: Span, value?: string) => void
   review: (id: string) => void

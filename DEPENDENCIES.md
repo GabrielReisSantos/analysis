@@ -1,11 +1,12 @@
 # Dependency policy and review
 
-The only direct production packages are React and React DOM. All parsing, charts, icons, search, cryptographic digests and evidence handling use local code or platform APIs. There is no analysis library, remote runtime, router, icon kit, AI SDK or model. The npm lockfile pins the full graph with integrity hashes. The project configuration disables lifecycle scripts and saves exact versions.
+Direct production packages are React, React DOM and iced-x86. The disassembly worker uses a pinned local decoder. No remote runtime, AI SDK or model is required. The npm lockfile pins the full graph with integrity hashes. The project configuration disables lifecycle scripts and saves exact versions.
 
 On 2026-12-21 the implementation review checked the official npm registry for repository identity, recent package updates, licensing, installation hooks and peer requirements. Direct versions are in package.json. The following list groups packages by publisher or upstream.
 
 | Packages | Upstream | License | Purpose |
 | --- | --- | --- | --- |
+| iced-x86 | icedland/iced | MIT | Approved x86 and x64 decoder, bundled in a separate worker |
 | react, react-dom | react/react | MIT | Required declarative UI and DOM integration |
 | vite, @vitejs/plugin-react | vitejs/vite, vitejs/vite-plugin-react | MIT | TypeScript/JSX development server, fast refresh, production and worker bundling |
 | typescript | microsoft/TypeScript | Apache-2.0 | Strict static checks. 6.0.3 fits the lint parser’s below-6.1 peer range |
@@ -30,3 +31,7 @@ See the [versioned dependency table](docs/SUPPLY_CHAIN_REVIEW.md). Generate the 
 ## Local URL data
 
 The complete [Public Suffix List](https://publicsuffix.org/list/) is bundled from the installed publicsuffix 20260129.1928-1 snapshot. The source in `src/data/public_suffix_list.dat` has SHA-256 `f3604fee29f4a2234547ca068da1e4c6a1c480418f1c418d4b4040633be501b4`. Its [MPL 2.0](src/data/MPL-2.0.txt) applies to that data. The build removes non-rule comments and groups consecutive rules with shared suffixes. A regression check compares every reconstructed rule and the private boundary in order. Original list and license are included in offline notices. No npm dependency or runtime updater was added. Review and pin replacement snapshots manually.
+
+## Local disassembler
+
+See the [decoder dependency review](docs/RE_DECODER.md) for iced-x86, Capstone, the approval gate and browser security requirements.

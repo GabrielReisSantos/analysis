@@ -308,6 +308,18 @@ export function parseELF(p: Parser) {
       p.output.symbols.push({
         ...ref,
         label: symbol?.value || '#' + j,
+        symbol:
+          (info & 15) === 2
+            ? {
+                kind: 'ELF',
+                section,
+                address: value,
+                length: String(size),
+                dynamic: type === 11,
+                binding: info >> 4,
+                visibility: n(offset + (wide ? 5 : 13), 1) & 3,
+              }
+            : undefined,
         value:
           (type === 11 ? 'Dynamic' : 'Static') +
           ' · ' +

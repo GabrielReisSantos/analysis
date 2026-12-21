@@ -66,6 +66,8 @@ def notices():
         folder = Path('node_modules') / package
         version = json.loads((folder / 'package.json').read_bytes())['version']
         data += [package + ' ' + version, (folder / 'LICENSE').read_text(encoding='utf-8')]
+    data += ['iced-x86 ' + PKG['dependencies']['iced-x86'],
+             Path('node_modules/iced-x86/LICENSE.txt').read_text(encoding='utf-8')]
     data += ['Public Suffix List 20260129.1928-1 · MPL-2.0 · PSL maintainers',
              Path('src/data/MPL-2.0.txt').read_text(encoding='utf-8'),
              Path('src/data/public_suffix_list.dat').read_text(encoding='utf-8')]
@@ -83,7 +85,7 @@ def package():
                        'vite': PKG['devDependencies']['vite'], 'python': platform.python_version(),
                        'typescript': PKG['devDependencies']['typescript']},
                 config={'base': '/', 'mode': 'offline', 'sourceMaps': False, 'modulePreload': False, 'analysis': 'LOCAL_ONLY',
-                        'responseHeaders': config['headers']})
+                        'responseHeaders': config['headers'], 'decoderCsp': config['decoderCsp']})
     files = {'BUILD-INFO.json': encode(info), 'THIRD-PARTY-NOTICES.txt': notices()}
     for name in REQUIRED - files.keys():
         if name.startswith('app/'):
@@ -100,6 +102,7 @@ def package():
     launcher = 'launcher/serve.py'
     require(files[launcher].count(marker) == 1)
     files[launcher] = files[launcher].replace(marker, json.dumps(config['headers'], sort_keys=True).encode())
+    files[launcher] = files[launcher].replace(b"None  # DECODER_CSP", json.dumps(config['decoderCsp']).encode())
     files['start-windows.bat'] = files['start-windows.bat'].replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
     for path in (DIST / 'assets').iterdir():
         name = 'app/assets/' + path.name

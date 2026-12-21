@@ -16,11 +16,12 @@ REQUIRED = {
     'start-macos.command', 'start-windows.bat', 'app/index.html', 'app/mark.svg',
 }
 PATTERNS = [r'app/assets/index-[\w-]+\.js', r'app/assets/index-[\w-]+\.css',
-            r'app/assets/analyze\.worker-[\w-]+\.js']
+            r'app/assets/analyze\.worker-[\w-]+\.js', r'app/assets/disassemble\.worker-[\w-]+\.js']
 TYPES = {'.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
          '.html': 'text/html; charset=utf-8'}
 # Generated from the same reviewed policy as the production preview.
 HEADERS = {}  # BUILD_HEADERS
+DECODER_CSP = None  # DECODER_CSP
 
 
 def require(condition):
@@ -52,7 +53,7 @@ def verify(base):
                 continue
             require(name in REQUIRED or name == 'SHA256SUMS' or
                     any(re.fullmatch(pattern, name, re.ASCII) for pattern in PATTERNS))
-            require(len(files) < len(REQUIRED) + 4)
+            require(len(files) < len(REQUIRED) + len(PATTERNS) + 1)
             files[name] = read_regular(path)
     require(REQUIRED.issubset(files))
     for pattern in PATTERNS:
@@ -80,6 +81,9 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         self.send_response_only(code)
         for name, value in HEADERS.items():
+            if (code == 200 and name == 'Content-Security-Policy' and
+                    self.path.startswith('/assets/disassemble.worker-')):
+                value = DECODER_CSP
             self.send_header(name, value)
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(body)))

@@ -319,6 +319,8 @@ function readImports(p: Parser, d: Directory, start: number, resolve: Resolve, p
       const value = p.uint(item.offset, width)
       if (!value) break
       const slot = { offset: item.offset, size: width }
+      const iat = p.number(offset + 16, 4)
+      const slotRva = iat && resolve(iat + j * width, width) ? iat + j * width : undefined
       if (value & mask) {
         if (value & ~(mask | 65535n)) {
           p.warn('invalid', 'Reserved bits in ordinal import.', slot)
@@ -327,6 +329,7 @@ function readImports(p: Parser, d: Directory, start: number, resolve: Resolve, p
         p.output.symbols.push({
           ...slot,
           label: 'Import · ' + library,
+          symbol: { kind: 'Import', library, slotRva },
           value: 'Ordinal ' + (value & 65535n),
           explanation: 'Ordinal reference in the import lookup table.',
         })
@@ -340,6 +343,7 @@ function readImports(p: Parser, d: Directory, start: number, resolve: Resolve, p
         p.output.symbols.push({
           ...fn,
           label: 'Import · ' + library,
+          symbol: { kind: 'Import', library, slotRva },
           explanation:
             'Imported name following the two-byte lookup hint. The reference links to its thunk.',
           target: slot,
@@ -381,6 +385,7 @@ function readExports(p: Parser, d: Directory, at: number, resolve: Resolve) {
     }
     p.output.symbols.push({
       label: 'Export #' + (base + index) + ' · RVA 0x' + hex(rva),
+      symbol: { kind: 'Export', rva, forwarded: rva >= d.rva && rva < d.rva + d.length },
       offset: name?.offset ?? entry,
       size: name?.size ?? 4,
       value,

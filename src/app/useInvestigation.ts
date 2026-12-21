@@ -83,7 +83,10 @@ export function useInvestigation(notice: (text: string) => void) {
     record('Evidence bookmarked', e.sha256, e.id, e.module)
     notice('Evidence saved to Notebook.')
   }
-  function update(id: string, patch: Partial<Pick<Evidence, 'tags' | 'note' | 'confidence'>>) {
+  function update(
+    id: string,
+    patch: Partial<Pick<Evidence, 'tags' | 'note' | 'confidence' | 'label'>>,
+  ) {
     const e = c.evidence.find((x) => x.id === id)
     if (!e) return
     if (patch.note !== undefined && !e.note && patch.note) record('Note added', e.sha256, id)

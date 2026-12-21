@@ -1,4 +1,5 @@
 const paths = {
+  reverse: 'M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5',
   url:'M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2 M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
   case: 'M3 7h18v13H3z M9 7V4h6v3 M3 12h18 M10 12v2h4v-2',
   comparison: 'M9 4H3v16h6 M15 4h6v16h-6 M8 10l-2 2 2 2 M16 10l2 2-2 2 M6 12h12',

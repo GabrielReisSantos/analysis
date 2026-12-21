@@ -44,6 +44,9 @@ export function checkSize(n: number) {
 }
 export const productionCsp =
   "default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; media-src 'none'; font-src 'none'; manifest-src 'none'; script-src-attr 'none'"
+export const decoderCsp =
+  productionCsp.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'") +
+  "; frame-ancestors 'none'"
 export const headers = {
   'Content-Security-Policy': productionCsp + "; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',

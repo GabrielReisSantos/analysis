@@ -142,8 +142,8 @@ export function Transparency() {
       <h2>About and transparency</h2>
       <p>
         {build.edition} Edition · {build.id}. Independent local analysis engines use browser APIs.
-        React, React DOM and Scheduler provide the interface. No third-party analysis engine or provider
-        is connected.
+        React, React DOM and Scheduler provide the interface. The local disassembly worker uses
+        iced-x86 1.22.0. No selected file is run or uploaded.
       </p>
       <p>Open-source repository</p>
       <code>https://github.com/GabrielReisSantos/analysis</code>

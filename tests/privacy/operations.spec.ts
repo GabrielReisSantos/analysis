@@ -300,3 +300,11 @@ test('report preview withholds credential-like values and excludes unrelated not
   await expect(p.locator('main')).not.toContainText('synthetic-secret')
   await expect(p.locator('main')).not.toContainText('unrelated-note')
 })
+test('the local decoder reads a bounded exercise without transfers or persistent storage', async ({
+  monitored: p,
+}) => {
+  await nav(p, 'reverse')
+  await p.getByRole('button', { name: 'Try arithmetic example' }).click()
+  await expect(p.locator('.re-details')).toContainText('mov eax')
+  await expect(p.locator('footer')).toContainText('0 workers')
+})

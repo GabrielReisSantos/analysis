@@ -6,14 +6,26 @@ import { titles, type Page } from '../app/model'
 import { build } from '../security/network'
 import { SecurityInfo, OfflineGuide, Transparency } from './SecurityInfo'
 
-export function Welcome({ choose, demo, page }: { page: Page; choose: () => void; demo: () => void }) {
+export function Welcome({
+  choose,
+  demo,
+  page,
+  procedure,
+}: {
+  procedure: () => void
+  page: Page
+  choose: () => void
+  demo: () => void
+}) {
   return (
     <div className="welcome">
       <h1>{page === 'overview' ? 'Binary Analysis Studio' : titles[page]}</h1>
       <p>
         {page === 'overview'
           ? 'Inspect files, explore raw bytes, and investigate indicators in your browser.'
-          : 'Open a file or try the synthetic sample to use ' + titles[page] + '.'}
+          : page === 'reverse'
+            ? 'Open an x86 or x64 PE or ELF image, or inspect a static addition exercise. No code runs.'
+            : 'Open a file or try the synthetic sample to use ' + titles[page] + '.'}
       </p>
       {build.edition === 'Offline' && (
         <p className="hint">
@@ -34,8 +46,9 @@ export function Welcome({ choose, demo, page }: { page: Page; choose: () => void
           </button>
           <button onClick={demo}>
             <Icon name="sample" />
-            Try Sample
+            {page === 'reverse' ? 'Try arithmetic example' : 'Try Sample'}
           </button>
+          {page === 'reverse' && <button onClick={procedure}>Try call example</button>}
         </div>
       </div>
       <div className="assurance">

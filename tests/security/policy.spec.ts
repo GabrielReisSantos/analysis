@@ -135,3 +135,39 @@ test('review can omit sensitive fields without changing the source case', async 
   await expect(p.getByLabel('Case title')).toHaveValue('staff@example.test')
   await expect(p.getByLabel('Analyst notes')).toHaveValue('unshared note')
 })
+
+test('only the decoder worker can compile bundled WebAssembly and it cannot fetch', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const asset = readdirSync(process.env.BAS_ASSETS ?? 'dist/assets').find((name) =>
+    name.startsWith('disassemble.worker-'),
+  )
+  const url = baseURL + '/assets/' + asset
+  await page.goto('/')
+  const response = await context.request.get(url)
+  expect(response.headers()['content-security-policy']).toBe(
+    headers['Content-Security-Policy'].replace(
+      "script-src 'self'",
+      "script-src 'self' 'wasm-unsafe-eval'",
+    ),
+  )
+  expect(await response.text()).toContain('iced project and contributors')
+  const started = page.waitForEvent('worker')
+  await page.evaluate((src) => {
+    Object.assign(window, { decoderCheck: new Worker(src, { type: 'module' }) })
+  }, url)
+  const worker = await started
+  expect(
+    await worker.evaluate(async () => {
+      try {
+        await fetch('/mark.svg')
+        return false
+      } catch {
+        return true
+      }
+    }),
+  ).toBe(true)
+  await page.evaluate(() => (window as unknown as { decoderCheck: Worker }).decoderCheck.terminate())
+})

@@ -1,11 +1,51 @@
-import { defineConfig, type UserConfig } from 'vite'
+import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import { promisify } from 'node:util'
 import { execFile } from 'node:child_process'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
-import { headers, productionCsp } from './src/security/policy.ts'
+import { decoderCsp, headers, productionCsp } from './src/security/policy.ts'
 import pkg from './package.json' with { type: 'json' }
+
+// The pinned official wasm-bindgen package targets Node. Replace only the
+// filesystem loader and CommonJS exports. Do not fetch a WebAssembly asset.
+function icedBrowser(): Plugin {
+  const id = 'virtual:local-iced'
+  return {
+    name: 'local-iced-browser',
+    enforce: 'pre',
+    resolveId(source) {
+      if (source === 'iced-x86') return id
+    },
+    load(source) {
+      if (source !== id) return
+      const checked = (file: string, hash: string) => {
+        const bytes = readFileSync('node_modules/iced-x86/' + file)
+        if (createHash('sha256').update(bytes).digest('hex') !== hash)
+          throw Error('Review changed iced-x86 artifact: ' + file)
+        return bytes
+      }
+      const js = checked(
+        'iced_x86.js',
+        '48dfb7549cbbd67a1462166d68f122ff1e711a64de7aa96fee74a269b293814a',
+      ).toString()
+      const wasm = checked(
+        'iced_x86_bg.wasm',
+        '4691a3806a6ba0bef8df0e0ebd1269976fb38e5c1a247ed6627c0fce73511aed',
+      )
+      const esm = js
+        .replace(/^exports\.(\w+) = \1;$/gm, 'export { $1 };')
+        .replace(
+          /^const wasmPath = .+\nconst wasmBytes = .+$/m,
+          "const wasmBytes = Uint8Array.from(atob('" +
+            wasm.toString('base64') +
+            "'), c => c.charCodeAt(0));",
+        )
+      if (/^exports\.|^const wasmPath/m.test(esm)) throw Error('Unexpected iced-x86 glue')
+      return esm
+    },
+  }
+}
 
 async function identify(edition: string) {
   const git = async (...args: string[]) =>
@@ -60,20 +100,42 @@ export default defineConfig(async ({ command, mode, isPreview }): Promise<UserCo
       __VERSION__: JSON.stringify(pkg.version),
       __BUILD__: JSON.stringify(info),
     },
+    optimizeDeps: { exclude: ['iced-x86'] },
+    worker: {
+      plugins: () => [icedBrowser()],
+      rollupOptions: {
+        output: {
+          banner: (chunk) =>
+            chunk.name.startsWith('disassemble.worker')
+              ? '/*!\n' + readFileSync('node_modules/iced-x86/LICENSE.txt', 'utf8') + '\n*/'
+              : '',
+        },
+      },
+    },
     plugins: [
       react(),
+      icedBrowser(),
       {
-        name: 'enrichment-preview-headers',
+        name: 'scoped-response-headers',
+        configureServer(server) {
+          server.middlewares.use((request, response, next) => {
+            if (request.url?.split('?')[0] === '/src/workers/disassemble.worker.ts')
+              response.setHeader('Content-Security-Policy', decoderCsp)
+            next()
+          })
+        },
         configurePreviewServer(server) {
-          if (!enrichment) return
           server.middlewares.use((request, response, next) => {
             const document = request.url === '/' || request.url === '/index.html'
             for (const [key, value] of Object.entries(headers))
               response.setHeader(
                 key,
-                document && key === 'Content-Security-Policy'
-                  ? csp + "; frame-ancestors 'none'"
-                  : value,
+                key === 'Content-Security-Policy' &&
+                  /^\/assets\/disassemble\.worker-[\w-]+\.js$/.test(request.url ?? '')
+                  ? decoderCsp
+                  : document && key === 'Content-Security-Policy'
+                    ? csp + "; frame-ancestors 'none'"
+                    : value,
               )
             next()
           })
@@ -125,12 +187,14 @@ export default defineConfig(async ({ command, mode, isPreview }): Promise<UserCo
             this.emitFile({
               type: 'asset',
               fileName: 'build.json',
-              source: JSON.stringify({ info, headers }),
+              source: JSON.stringify({ info, headers, decoderCsp }),
             })
         },
       },
     ],
-    preview: { headers: enrichment ? undefined : headers },
+    // Vite sets cache-control after middleware. Keep the final static headers
+    // authoritative for all assets while the middleware scopes CSP per path.
+    preview: { headers: { 'Cache-Control': headers['Cache-Control'] } },
     build: {
       outDir: offline ? 'dist-offline' : enrichment ? 'dist-enrichment' : 'dist',
       assetsInlineLimit: 0,

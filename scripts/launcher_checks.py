@@ -54,6 +54,8 @@ def check_http(base, url):
         response = http.getresponse()
         require(response.status == status)
         for k, value in expected.items():
+            if status == 200 and path.startswith('/assets/disassemble.worker-') and k == 'Content-Security-Policy':
+                value = value.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
             require(response.getheader(k) == value)
         require(response.getheader('Access-Control-Allow-Origin') is None)
         body = response.read()

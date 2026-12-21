@@ -9,6 +9,10 @@ The [policy source](../src/security/policy.ts) is consumed by Vite and embedded 
 | GitHub Pages target | Built meta CSP and referrer meta only under repository control | No repository-configured worker policy, frame-ancestors or custom HTTP header set. Inspect live responses before approval |
 | Offline Edition | Same meta and actual HTTP headers from loopback | Header policy applies to the dedicated worker and all server responses. HTTP loopback has no remote transport authentication |
 
+## Decoder worker exception
+
+Only the hashed disassemble.worker JavaScript response in preview and the verified Offline Edition gets `'wasm-unsafe-eval'` in `script-src`. This authorizes compilation of WebAssembly within that worker. The application compiles only the package bytes pinned by the build. JavaScript eval remains blocked. Worker connections remain denied. The document and general analysis worker retain the directives below. Pages does not automatically apply a document meta policy to workers.
+
 ## Production directives
 
 The [separate opt-in evaluation build](URL_INTELLIGENCE.md) allows document connections to `https://rdap.verisign.com`, `https://api.certspotter.com` and `https://dns.google`. It retains the strict worker policy in preview. Standard and packaged builds follow the policy below.

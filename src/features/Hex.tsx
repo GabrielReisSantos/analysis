@@ -112,6 +112,7 @@ export function Hex({ w }: { w: Workspace }) {
     <>
       <div className="tools">
         <h1>Hex Explorer</h1>
+        <button onClick={() => w.follow('reverse', selected)}>Inspect as instructions</button>
         <div className="spacer" />
         <button onClick={() => toggle(!show)} aria-expanded={show}>
           <Icon name="panel" />

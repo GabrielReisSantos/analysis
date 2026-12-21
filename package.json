@@ -1,7 +1,7 @@
 {
   "name": "binary-analysis-studio",
   "private": true,
-  "version": "0.4.3",
+  "version": "0.7.0",
   "type": "module",
   "license": "MIT",
   "author": "Gabriel Reis Santos",
@@ -33,6 +33,7 @@
     "verify:production": "python3 -B scripts/release.py production"
   },
   "dependencies": {
+    "iced-x86": "1.22.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

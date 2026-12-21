@@ -1,9 +1,10 @@
 # Dependency and release tooling review
 
-Local review on 2026-12-21. The direct dependency set and resolved graph are unchanged from 0.4.0. Versions and licensing below come from the npm lock and installed notices. Runtime refers to code shipped to the browser. Type packages and CLI executables run or contribute only during development.
+Local review on 2026-12-21. The [approved decoder](RE_DECODER.md) adds one pinned runtime package. Versions and licensing below come from the npm lock and installed notices. Runtime refers to code shipped to the browser. Type packages and CLI executables run or contribute only during development.
 
 | Direct package | Version | License | Purpose and exposure | Native replacement |
 | --- | --- | --- | --- | --- |
+| iced-x86 | 1.22.0 | MIT | Local worker decoder, runtime | No browser-native disassembler |
 | react | 19.3.1 | MIT | UI and state, runtime | Possible with a full UI rewrite |
 | react-dom | 19.3.1 | MIT | Browser renderer, runtime | Coupled to React |
 | @eslint/js | 10.0.1 | MIT | Lint rules, development | No equivalent in browser |
@@ -19,11 +20,11 @@ Local review on 2026-12-21. The direct dependency set and resolved graph are unc
 | vite | 8.4.5 | MIT | Development server and production bundler | Native modules alone do not build TSX and workers |
 | vitest | 5.1.2 | MIT | Unit tests and timers | Node test runner possible with migration |
 
-Scheduler 0.28.0 (MIT) is a transitive runtime dependency of React DOM. All three MIT notices accompany the ZIP. Analysis uses native APIs and project engines. No provider, external analysis package, release library or runtime installer was added. No unused direct package was identified.
+Scheduler 0.28.0 (MIT) is a transitive runtime dependency of React DOM. All four MIT notices accompany the ZIP. No external analysis service or runtime installer was added. No unused direct package was identified.
 
 ## Inventory and advisories
 
-The lock contains 167 dependency entries. Registry URLs, SHA-512 integrity fields and license fields were checked across the graph. Optional fsevents 2.3.3 for macOS is the only lock entry flagged for installation scripts. The project configuration and CI disable lifecycle scripts. Playwright engine installation remains explicit. Check changes to platform-specific binaries and upstream maintainers before future upgrades.
+The lock contains 168 dependency entries. Registry URLs, SHA-512 integrity fields and license fields were checked across the graph. Optional fsevents 2.3.3 for macOS is the only lock entry flagged for installation scripts. The project configuration and CI disable lifecycle scripts. Playwright engine installation remains explicit. Check changes to platform-specific binaries and upstream maintainers before future upgrades.
 
 `npm audit --json` reported **0** known advisories across 167 dependencies. No affected component or remediation was reported. No automatic fixes were applied. This checks registry coverage at one time. It does not exclude undisclosed problems, malicious updates or risks in Python, browsers, actions or the OS. Re-audit on the reviewed release revision and investigate affected runtime and build-only paths separately.
 

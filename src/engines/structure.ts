@@ -9,6 +9,18 @@ export interface Field extends Span {
   value: string
   explanation: string
   target?: Span
+  symbol?:
+    | { kind: 'Import'; library: string; slotRva?: number }
+    | { kind: 'Export'; rva: number; forwarded: boolean }
+    | {
+        kind: 'ELF'
+        section: number
+        address: string
+        length: string
+        dynamic: boolean
+        binding: number
+        visibility: number
+      }
 }
 export interface Section extends Field {
   raw?: Span

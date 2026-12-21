@@ -1,10 +1,14 @@
-# Binary Analysis Studio 0.4.3 · Offline Edition
+# Binary Analysis Studio 0.7.0 · Offline Edition
 
 Gabriel Reis Santos · MIT · **Unsigned development build**. No public release has been approved. Verify the archive before extraction or execution. Read VERIFY.md (in the repository, docs/RELEASE_SIGNING.md) from a trusted copy first. A checksum delivered with an untrusted archive cannot authenticate its author.
 
 ## Requirements
 
 Use an already installed, supported Python 3.10 or newer with its standard library and an updated browser with Web Crypto and module workers. The launcher uses IPv4 loopback only. No account, external server, administrator rights, internet, npm or Node.js is needed. No installers or updates are included. Linux has been exercised locally. The macOS and Windows start scripts require platform testing.
+
+## Reverse Engineering
+
+Choose **Try arithmetic example** under Reverse Engineering to inspect a static x64 exercise. The bundled iced-x86 decoder requires WebAssembly in its dedicated worker. It needs no separate installation or network connection. Other tools remain available if compilation is blocked. Decoding a section does not run its bytes.
 
 ## URL Intelligence
 
@@ -13,7 +17,7 @@ Open URL Intelligence without a binary. Inspect defanged addresses, import match
 ## Start and stop
 
 1. After verifying the ZIP, extract into a fresh private directory. Do not mix files from different builds or put evidence or reports in the package. The launcher rejects extra files, even hidden OS metadata. Keep the system's security protections enabled.
-2. Open a terminal in the extracted Binary-Analysis-Studio-v0.4.3 directory. Verify and start as below. The helper scripts perform the same startup check.
+2. Open a terminal in the extracted Binary-Analysis-Studio-v0.7.0 directory. Verify and start as below. The helper scripts perform the same startup check.
 3. Open the exact printed http://127.0.0.1 address, including its automatically allocated port, in a clean browser profile. Leave the terminal open. Do not use file:// or another machine. The address can change on each launch.
 4. Check **Offline Edition** and **Security and Privacy**. Try the built-in synthetic sample. The server supplies static assets to the browser. Selected files stay in the browser. Save any intended exports separately. Clear Session, close the tab and press Ctrl+C in the terminal to stop.
 

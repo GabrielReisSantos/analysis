@@ -1,6 +1,6 @@
 # Binary Analysis Studio
 
-**BAS 0.4.3** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
+**BAS 0.7.0** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
 
 _Offense by curiosity. Defense by design._
 
@@ -26,7 +26,19 @@ To try the domain workspace without contacting a provider, inspect `store.exampl
 5. In **Findings**, filter by severity or category, expand the evidence and review alternative explanations. Follow a related tool to see overlapping ranges. Use **Show all ranges** to remove that restriction. Findings JSON includes all matching observations and excludes notebook notes.
 6. Save a range and annotate it in Notebook. Export selected evidence as JSON only when appropriate. Clear Session drops in-app state. It cannot revoke downloaded copies or clear the system clipboard.
 
-The analysis engine has no third-party runtime dependencies. All parsed content is untrusted. No provider or external lookup is enabled by default. No API key or model is required. See [privacy](PRIVACY.md), [security](SECURITY.md) and [limitations](KNOWN_LIMITATIONS.md).
+The optional disassembly view uses a pinned local [iced-x86 build](docs/RE_DECODER.md). All parsed content is untrusted. No provider or external lookup is enabled by default. No API key or model is required. See [privacy](PRIVACY.md), [security](SECURITY.md) and [limitations](KNOWN_LIMITATIONS.md).
+
+## Reverse Engineering
+
+Open `/#reverse` and choose **Try arithmetic example**, or load a little-endian x86 or x64 PE or ELF image. Only unambiguous executable section bytes qualify. Choose an address space and enter a hexadecimal value. Search filters the current 1,024-instruction window. Use the arrow keys to select a row, follow direct branch targets, or inspect the original bytes in Hex Explorer. Use **Inspect as instructions** there to decode from the selected offset. Save comments with **Bookmark** and review them in Notebook. Linear decoding cannot distinguish embedded data or establish execution. See the [milestones](docs/RE_ROADMAP.md).
+
+Select an instruction to inspect its operand types, explicit and implicit register use, flag effects and memory expressions. Switch **Analyst mode** to **Learning mode** for additional guidance and the register reference. These are documented effects. No runtime values are available.
+
+In **Functions**, filter declarations and direct-call candidates, sort or search by name, address or section, and jump to the original declaration or mapped instructions. **Bookmark function** saves the analyst name and note separately from the original metadata. Counts, estimates and matching IP-relative strings depend on the current decoded window.
+
+**Cross-References** shows direct targets, declared import slots, IP-relative data and string references, and shared byte ranges with findings. Select either endpoint to filter incoming or outgoing links. Jump to inspect the bytes, use the evidence history or bookmark the relationship. Unresolved transfers keep their source without an invented destination.
+
+**Control Flow** draws a bounded graph from the selected start. Follow taken and fall-through edges, select a block to highlight an instruction, or return to the disassembly. Drag or use arrow keys to pan. Fit and zoom change the viewport. SVG export includes the entire modeled graph and may disclose investigation details.
 
 ## Investigation workflow
 

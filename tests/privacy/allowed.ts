@@ -27,7 +27,7 @@ export function permitted(request: Request, origin: string | undefined, engine: 
         url.pathname.startsWith(origin + '/') &&
         /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(url.pathname.slice(origin.length + 1))
       )
-    return paths.has(url.pathname) && url.pathname.startsWith('/assets/analyze.worker-')
+    return paths.has(url.pathname) && /^\/assets\/(?:analyze|disassemble)\.worker-/.test(url.pathname)
   }
   return (
     paths.has(url.pathname) && ['document', 'script', 'stylesheet', 'image', 'other'].includes(type)

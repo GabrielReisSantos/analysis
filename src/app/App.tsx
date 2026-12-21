@@ -1,4 +1,6 @@
 import { build, resetDiagnostics } from '../security/network'
+import { Reverse } from '../features/Reverse'
+import { arithmeticLesson } from './lesson'
 import { StructureView } from '../features/StructureView'
 import { Case, Timeline } from '../features/Case'
 import { Notebook } from '../features/Notebook'
@@ -90,7 +92,8 @@ function Session({ clear }: { clear: () => void }) {
         ? 'Entropy'
         : (titles[page] as Source)
   const bookmark = (span: Span) => bookmarks.find((b) => b.module === source && same(b, span))
-  const workers = Number(!!busy) + Number(!!comparing)
+  const [disassembling, setDisassembling] = useState(false)
+  const workers = Number(!!busy) + Number(!!comparing) + Number(disassembling)
   const [since] = useState(Date.now)
   const input = useRef<HTMLInputElement>(null),
     main = useRef<HTMLElement>(null)
@@ -349,6 +352,40 @@ function Session({ clear }: { clear: () => void }) {
           bookmark,
           learning,
           notice,
+          saveLink: (span, label, observed) => {
+            if (!span.size || !new Reader(data.bytes).has(span.offset, span.size)) return
+            s.add(
+              item(
+                'Cross-References',
+                hash(data),
+                span,
+                label,
+                observed,
+                'Relationship from static analysis. File offsets refer to the original bytes. Runtime behavior unknown.',
+              ),
+            )
+          },
+          annotateFunction: (span, name, note, observation) => {
+            if (!span.size || !new Reader(data.bytes).has(span.offset, span.size)) return
+            const old = bookmarks.find((b) => b.module === 'Function Explorer' && same(b, span))
+            const patch = {
+              label: name.trim().slice(0, 128) || 'Unnamed function',
+              note: note.slice(0, limits.note),
+            }
+            if (old) s.update(old.id, patch)
+            else
+              s.add({
+                ...item(
+                  'Function Explorer',
+                  hash(data),
+                  span,
+                  patch.label,
+                  observation,
+                  'Analyst annotation on a static reference. Function identity and boundaries may be uncertain.',
+                ),
+                ...patch,
+              })
+          },
           save: (span, label, note) => {
             if (!span.size || !new Reader(data.bytes).has(span.offset, span.size)) return
             const old = bookmark(span)
@@ -391,6 +428,11 @@ function Session({ clear }: { clear: () => void }) {
                 hex(span.offset) +
                 ' · first byte 0x' +
                 hex(data.bytes[span.offset], 2)
+            if (source === 'Reverse Engineering') {
+              evidence.note = (note ?? '').slice(0, limits.note)
+              evidence.limitations =
+                'Static decoding at a selected boundary. Executable flags do not establish execution.'
+            }
             s.add(evidence)
           },
           review: (id) => s.record('Finding reviewed', hash(data), '', id),
@@ -491,7 +533,13 @@ function Session({ clear }: { clear: () => void }) {
           }}
         />
       )
-    if (!w) return busy ? null : <Welcome {...{ choose, demo, page }} />
+    if (!w)
+      return busy ? null : (
+        <Welcome
+          procedure={() => open(arithmeticLesson(true))}
+          {...{ choose, demo: page === 'reverse' ? () => open(arithmeticLesson()) : demo, page }}
+        />
+      )
     switch (page) {
       case 'overview':
         return <Overview w={w} />
@@ -504,6 +552,8 @@ function Session({ clear }: { clear: () => void }) {
         return <Explorer key={page} w={w} ioc={page === 'ioc'} />
       case 'hex':
         return <Hex w={w} />
+      case 'reverse':
+        return <Reverse key={hash(w.data)} w={w} activity={setDisassembling} />
       case 'structure':
         return <StructureView w={w} />
       case 'entropy':

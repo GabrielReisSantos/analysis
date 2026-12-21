@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 • Local development • 2026-12-21
+
+Added interactive basic blocks, conditional and unconditional branches, static reachability and unresolved exits. Jump between blocks and assembly, pan, zoom, fit or export the graph.
+
+## 0.6.1 • Local development • 2026-12-21
+
+Connected mapped calls, branches, symbols, IP-relative data and string targets, import slots and finding overlaps. Added bidirectional filters, endpoint navigation, history and reference bookmarks.
+
+## 0.6.0 • Local development • 2026-12-21
+
+Added Function Explorer with PE and ELF metadata, bounded linear estimates, associated strings, navigation, analyst names and notes. Candidate starts and estimates carry their provenance.
+
+## 0.5.1 • Local development • 2026-12-21
+
+Added instruction effects, reviewed summaries of common operations, memory expressions and an educational register and flags reference. Unknown semantics stay explicit.
+
+## 0.5.0 • Local development • 2026-12-21
+
+Added local PE and ELF disassembly under Reverse Engineering. Inspect x86/x64 instructions, search a window, navigate addresses, review the original bytes and save annotations. Includes an arithmetic exercise and the approved [worker-only decoder](docs/RE_DECODER.md).
 
 Added the URL and Domain Intelligence Center with dashboard, ten views, calendar ages, scoped certificate observations, historical records, timeline filters and report-ready findings. Development and the opt-in build offer individually selected RDAP, SSLMate CT and separately authorised live DNS requests. Offline and standard web connections remain denied.
 
