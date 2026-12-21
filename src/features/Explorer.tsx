@@ -1,10 +1,11 @@
+import { candidate } from '../engines/url'
 import { useMemo, useState } from 'react'
 import { defang, type Evidence, type Indicator } from '../engines/indicators'
 import { hex } from '../engines/binary'
 import { limits } from '../security/policy'
 import { Copy, Save, Pager, download } from '../components/common'
 import { EvidenceLinks } from '../components/EvidenceLinks'
-import { overlaps, same, type Workspace } from '../app/model'
+import { overlaps, type Workspace } from '../app/model'
 import { Icon } from '../components/Icon'
 
 type Row = Evidence & Partial<Pick<Indicator, 'context' | 'count'>>
@@ -61,7 +62,7 @@ export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
     focus && source.some((r) => r === focus || (id(r) === id(focus) && r.value === focus.value))
       ? focus
       : undefined
-  const mark = current && w.bookmarks.find((b) => same(b, current))
+  const mark = current && w.bookmark(current)
   return (
     <>
       <h1>{ioc ? 'IOC Explorer' : 'Strings'}</h1>
@@ -206,6 +207,12 @@ export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
           )}
           <div className="tools">
             <button onClick={() => w.jump(current)}>Open in Hex</button>
+            <button onClick={() => w.decode(current, current.value)}>Send to Decoder</button>
+            {candidate(current.value) && (
+              <button onClick={() => w.inspectUrl(current, candidate(current.value))}>
+                Inspect URL
+              </button>
+            )}
             <Copy value={current.value} label="Copy original" />
             {ioc && <Copy value={defang(current.value)} label="Copy defanged" />}
             <Save w={w} span={current} label={val(current.value)} />

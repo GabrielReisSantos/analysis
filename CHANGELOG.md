@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+Added the URL and Domain Intelligence Center with dashboard, ten views, calendar ages, scoped certificate observations, historical records, timeline filters and report-ready findings. Development and the opt-in build offer individually selected RDAP, SSLMate CT and separately authorised live DNS requests. Offline and standard web connections remain denied.
+
+URL Intelligence now shows registration and certificate import controls immediately after domain inspection. The first imported certificate opens automatically. Added [offline training files](docs/URL_INTELLIGENCE.md#optional-local-records).
+
+## 0.4.3 • Local development • 2026-12-21
+
+Added local RDAP and historical certificate imports, separate age and observation fields, a sourced timeline and passive evidence bookmarks. A separate web build supports consent-gated registry lookups. The standard and offline builds remain local. See [formats and provider review](docs/URL_INTELLIGENCE.md).
+
+## 0.4.2 • Local development • 2026-12-21
+
+Added offline URL decomposition, versioned public suffix rules, masked and defanged projections, bounded nested address inspection, glyph and brand cues and source-linked bookmarks.
+
+## 0.4.1 • Local development • 2026-12-21
+
+Added the verified loopback distribution, stricter response policies, supply chain inventory, privacy diagnostics, backup review and scoped report exclusions. See [verification](docs/SECURITY_HARDENING_V041.md).
+
+## 0.4.0 • Local development • 2026-12-21
+
+- Added local cases with explicit JSON import and export, SHA-256 reattachment, file-scoped evidence, annotations, tags and an analyst activity timeline. Added a command palette and separate clear actions with confirmation for lost work.
+- Added independent baseline and comparison workers, synchronized hexadecimal views, bounded difference navigation, record comparisons and a decoder with source tracking.
+- Added section and evidence selection, frozen previews, JSON, CSV, Markdown, standalone HTML and browser printing. Withhold common credential patterns, escape untrusted content and protect spreadsheet cells.
+- Fixed cross-file bookmark ambiguity, accidental loss of notes on replacement, a stale confirmation check during asynchronous import and an unnecessary WebKit form render during navigation. Added regression, privacy and two-file performance coverage. Defined separate future behavioural event types.
+
 ## 0.3.0 • Local development • 2026-12-21
 
 - Added bounded PE32 and PE32+ header, directory, import, export and certificate-range inspection. Added ELF32 and ELF64 program, section and symbol inspection in both byte orders. Linked fields and warnings to original bytes.

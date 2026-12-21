@@ -1,12 +1,17 @@
-# Implementation plan
+# Roadmap
 
-1. **0.1.0 Foundation** • Establish the repository rules and threat boundaries, pin the toolchain, build the responsive shell and safe file intake, create synthetic data, isolate processing in a terminable worker and test reset/navigation.
-2. **0.2.0 Core analysis** • Validate byte ranges and signatures, compute native digests and Shannon distributions, recover bounded strings and candidate indicators with exact byte references. Connect paged tables, hex selection, chart, notes and privacy status. Test malformed data, runtime limits, switching, browser privacy, responsive rendering and production output.
-3. **0.3.0 Structures** • Implemented bounded PE and ELF tables, symbol inspection, versioned findings, evidence navigation and filtered reports. See [verification](TESTING.md) and [limits](KNOWN_LIMITATIONS.md).
-4. **0.4.0 Investigation** • Prioritize two-file comparison with separate file identities, a combined memory cap, cancellable range diffs and tests for unequal lengths. Extend the notebook and add previewable, explicitly scoped reports and bounded decoding. Continue accessibility testing.
-5. **0.5.0 Education** • Expand learning guidance into scored synthetic invoice investigations and a knowledge base.
-6. **0.6.0 Optional providers** • Review official policies and browser risks, design allowlisted metadata previews, explicit approvals and mock tests. Keep public external providers off unless safe.
-7. **0.7.0 Local models** • Review provenance, license, WebGPU support, download consent, integrity, budgets, cancellation, storage and removal.
-8. **0.8.0 Hardening** • Audit privacy, dependencies, accessibility, resource bounds, compatibility and hosting.
-9. **0.9.0 Candidate** • Run full regression and staging verification, resolve blockers and review deployment controls.
-10. **1.0.0 Release** • Require explicit approval following successful verification.
+The foundation, local analysis engines and bounded PE and ELF inspectors were built in 0.1.0 through 0.3.0. All milestones retain explicit user control of data and read-only handling of untrusted inputs.
+
+| Milestone | Scope |
+| --- | --- |
+| 0.4.0 · Investigation workflows | Volatile cases, verified file references, comparison, decoder, notebook, analyst timeline and previewed reports |
+| 0.4.1 · Security and offline edition | Local package verification and privacy review |
+| 0.5.0 · Behavioural evidence analysis | Validate read-only imports of selected event exports, preserve provenance and timestamps, test hostile schemas and resource budgets |
+| 0.6.0 · Process trees and network visualisation | Build bounded, accessible local views with missing parents, PID reuse, cycles and uncertain times handled explicitly |
+| 0.7.0 · Static and behavioural correlation | Link separately identified observations with confidence, evidence and limitations |
+| 0.8.0 · Educational investigations | Original synthetic cases, guided exercises and scored interpretation |
+| 0.9.0 · AI Mentor and local inference | Review provenance, licensing, model integrity, storage removal and per-request consent before integration. Keep external providers disabled pending review |
+| 0.10.0 · Security and privacy hardening | Independent review, accessibility and device testing, dependency integrity, origin controls, resource tests and staging verification |
+| 1.0.0 · Public production release | Require successful release checks and explicit approval for manual deployment |
+
+See the [behavioural evidence contract](docs/BEHAVIOURAL_ANALYSIS_ARCHITECTURE.md) for the next milestone.

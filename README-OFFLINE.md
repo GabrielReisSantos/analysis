@@ -1,0 +1,44 @@
+# Binary Analysis Studio 0.4.3 · Offline Edition
+
+Gabriel Reis Santos · MIT · **Unsigned development build**. No public release has been approved. Verify the archive before extraction or execution. Read VERIFY.md (in the repository, docs/RELEASE_SIGNING.md) from a trusted copy first. A checksum delivered with an untrusted archive cannot authenticate its author.
+
+## Requirements
+
+Use an already installed, supported Python 3.10 or newer with its standard library and an updated browser with Web Crypto and module workers. The launcher uses IPv4 loopback only. No account, external server, administrator rights, internet, npm or Node.js is needed. No installers or updates are included. Linux has been exercised locally. The macOS and Windows start scripts require platform testing.
+
+## URL Intelligence
+
+Open URL Intelligence without a binary. Inspect defanged addresses, import matching RDAP and certificate JSON or paste existing records under Evidence. Passive Intelligence is import-only here. Live DNS is excluded. Use ISO timestamps with a timezone. Each file is limited to 1 MiB and each array to 200 certificates. Records stay in memory. Only explicit bookmarks enter the notebook. The bundled Public Suffix List is version 20260129.1928-1. This edition includes no online lookup client.
+
+## Start and stop
+
+1. After verifying the ZIP, extract into a fresh private directory. Do not mix files from different builds or put evidence or reports in the package. The launcher rejects extra files, even hidden OS metadata. Keep the system's security protections enabled.
+2. Open a terminal in the extracted Binary-Analysis-Studio-v0.4.3 directory. Verify and start as below. The helper scripts perform the same startup check.
+3. Open the exact printed http://127.0.0.1 address, including its automatically allocated port, in a clean browser profile. Leave the terminal open. Do not use file:// or another machine. The address can change on each launch.
+4. Check **Offline Edition** and **Security and Privacy**. Try the built-in synthetic sample. The server supplies static assets to the browser. Selected files stay in the browser. Save any intended exports separately. Clear Session, close the tab and press Ctrl+C in the terminal to stop.
+
+### Linux
+
+```sh
+python3 -I -B launcher/serve.py --verify
+python3 -I -B launcher/serve.py
+```
+
+Alternatively run `sh start-linux.sh` after verification.
+
+### macOS
+
+Use the same terminal commands as Linux or open `start-macos.command` if permitted. If the launcher script is blocked, use the manual commands only when your organization's policy permits them. Do not bypass Gatekeeper.
+
+### Windows
+
+```powershell
+py -3 -I -B launcher/serve.py --verify
+py -3 -I -B launcher/serve.py
+```
+
+Alternatively open `start-windows.bat`. If the Python launcher is unavailable, substitute the trusted installed Python 3 executable. Do not disable application controls. Stop on any failure. A missing asset has no network fallback.
+
+## Isolated use
+
+Offline distribution does not establish an air gap. Prepare a reviewed package, trusted Python and browser on an approved device before disconnecting. Verify transfer media, disconnect external interfaces under organizational policy, disable sync through approved profile settings and keep loopback available. Avoid untrusted extensions. Check outputs before transferring them. The application cannot assess host isolation or erase swap, clipboard or saved files.

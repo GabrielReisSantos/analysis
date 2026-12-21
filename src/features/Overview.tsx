@@ -1,11 +1,8 @@
 import { useState } from 'react'
-import { hex, human } from '../engines/binary'
+import { human } from '../engines/binary'
 import type { Workspace } from '../app/model'
-import { Copy, Details, Save, download } from '../components/common'
+import { Copy, Details, Save } from '../components/common'
 import { Icon } from '../components/Icon'
-import { limits } from '../security/policy'
-import { EvidenceLinks } from '../components/EvidenceLinks'
-import { overlaps } from '../app/model'
 import { Chart } from './Entropy'
 export function Overview({ w }: { w: Workspace }) {
   const { file, data, learning } = w,
@@ -160,53 +157,6 @@ export function FileInfo({ w }: { w: Workspace }) {
       {file.size > 0 && (
         <Save w={w} span={{ offset: 0, size: Math.min(16, file.size) }} label="Leading bytes" />
       )}
-    </>
-  )
-}
-export function Notebook({ w }: { w: Workspace }) {
-  const [related, relate] = useState(w.related)
-  const shown = w.bookmarks.filter((b) => !related || overlaps(b, related))
-  return (
-    <>
-      <h1>Notebook</h1>
-      <p>
-        Saved in memory until you clear the session or open another file. Exports may contain sensitive
-        evidence.
-      </p>
-      {!shown.length ? (
-        <p>Bookmark a string, indicator or byte range to add a note.</p>
-      ) : (
-        <button
-          onClick={() =>
-            download(
-              shown.map(({ offset, size, label, note }) => ({ offset, size, label, note })),
-              'bookmarks',
-            )
-          }
-        >
-          {related ? 'Export matching bookmarks JSON' : 'Export notebook JSON'}
-        </button>
-      )}
-      {related && <button onClick={() => relate(undefined)}>Show all ranges</button>}
-      {shown.map((b) => (
-        <div className="panel" key={b.offset + '-' + b.size}>
-          <div className="tools">
-            <button onClick={() => w.jump(b)}>
-              0x{hex(b.offset)} · {b.size} B
-            </button>
-            <button onClick={() => w.remove(b)}>Remove</button>
-          </div>
-          <code>{b.label}</code>
-          <EvidenceLinks w={w} span={b} />
-          <textarea
-            aria-label="Analyst note"
-            placeholder="Analyst note"
-            maxLength={limits.note}
-            value={b.note}
-            onChange={(e) => w.save(b, b.label, e.target.value)}
-          />
-        </div>
-      ))}
     </>
   )
 }

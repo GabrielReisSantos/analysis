@@ -1,5 +1,5 @@
 import { titles, type Page as Route } from '../../src/app/model'
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from '../browser'
 const nav = (page: Page, id: string) => page.locator('nav a[href="#' + id + '"]').click()
 const load = async (p: Page) => {
   await p.getByText('Try Sample').click()
@@ -35,6 +35,10 @@ test('keyboard sample, case filtering, offsets, notebook and export', async ({ p
   expect(JSON.parse(json)).toEqual([
     { offset: 0, size: 19, label: 'BAS TRAINING RECORD', note: 'Training evidence' },
   ])
+  page.once('dialog', async (d) => {
+    expect(d.message()).toContain('Unsaved investigation work')
+    await d.accept()
+  })
   await page.getByRole('button', { name: 'Clear Session' }).click()
   await expect(page.getByText('Try Sample')).toBeVisible()
   await load(page)

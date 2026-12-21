@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
-import { same, type Workspace } from '../app/model'
+import { type Workspace } from '../app/model'
 import type { Span } from '../engines/binary'
 import { limits } from '../security/policy'
 
@@ -24,7 +24,7 @@ export function Copy({ value, label = 'Copy' }: { value: string; label?: string 
   )
 }
 export function Save({ w, span, label }: { w: Workspace; span: Span; label: string }) {
-  const saved = w.bookmarks.some((b) => same(b, span))
+  const saved = w.bookmark(span)
   return (
     <button
       disabled={!span.size}
@@ -48,14 +48,18 @@ export function Details({ entries }: { entries: Record<string, ReactNode> }) {
   )
 }
 export function download(data: unknown, name: string) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-  )
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name + '.json'
-  a.click()
-  URL.revokeObjectURL(url)
+  saveText(JSON.stringify(data, null, 2), name + '.json', 'application/json')
+}
+export function saveText(text: string, name: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  try {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    a.click()
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 export function Pager({
   page,

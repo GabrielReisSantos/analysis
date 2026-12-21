@@ -1,0 +1,12 @@
+{
+  "objectClassName": "domain",
+  "ldhName": "example.com",
+  "events": [
+    { "eventAction": "registration", "eventDate": "2011-07-12T11:15:00Z" },
+    { "eventAction": "expiration", "eventDate": "2030-07-12T10:15:00Z" }
+  ],
+  "status": ["active"],
+  "entities": [
+    { "roles": ["registrar"], "vcardArray": ["vcard", [["fn", {}, "text", "Training Registrar"]]] }
+  ]
+}

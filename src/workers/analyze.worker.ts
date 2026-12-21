@@ -1,3 +1,4 @@
+import { checkPair, differences } from '../engines/compare'
 import { structure } from '../engines/structure'
 import type { Reply, Request } from './protocol'
 import { checkSize } from '../security/policy'
@@ -50,11 +51,21 @@ self.onmessage = async ({ data: { id, file, job, expected } }: MessageEvent<Requ
     const distribution = entropy(bytes, 1024)
     progress(65, 'Extracting strings and indicators')
     const strings = extract(bytes)
+    let delta
+    if (job.baseline) {
+      progress(85, 'Comparing original bytes')
+      checkPair(job.baseline.file.size, file.size)
+      const a = new Uint8Array(await job.baseline.file.arrayBuffer())
+      if ((await digest(a)) !== job.baseline.sha256)
+        return send({ id, kind: 'error', message: 'Baseline changed. Reopen File A.' })
+      delta = differences(a, bytes)
+    }
     progress(95, 'Preparing workspace')
     send(
       {
         id,
         kind: 'analysis',
+        delta,
         data: {
           structure: structure(bytes, identity.format),
           bytes,

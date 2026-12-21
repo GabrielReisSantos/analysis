@@ -1,5 +1,22 @@
 export const limits = Object.freeze({
   headers: 256,
+  combined: 64 * 1024 ** 2,
+  ranges: 4096,
+  references: 16,
+  snapshot: 64,
+  caseText: 8192,
+  caseBytes: 8 * 1024 ** 2,
+  depth: 8,
+  entries: 20000,
+  intelligenceBytes: 1024 ** 2,
+  certificates: 200,
+  url: 8192,
+  decoder: 65536,
+  output: 262144,
+  history: 30,
+  events: 500,
+  reportRows: 200,
+  reportBytes: 8 * 1024 ** 2,
   symbols: 4096,
   diagnostics: 64,
   symbolName: 256,
@@ -25,11 +42,16 @@ export function checkSize(n: number) {
   if (!Number.isSafeInteger(n) || n < 0 || n > limits.file)
     throw new RangeError('Choose a file up to 32 MiB.')
 }
-export const network = Object.freeze({
-  mode: 'Local Only',
-  destinations: [] as readonly string[],
-  provider: 'None',
-  requests: 0,
-})
 export const productionCsp =
-  "default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+  "default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; media-src 'none'; font-src 'none'; manifest-src 'none'; script-src-attr 'none'"
+export const headers = {
+  'Content-Security-Policy': productionCsp + "; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy':
+    'camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-Frame-Options': 'DENY',
+  'Cache-Control': 'no-store',
+}

@@ -248,6 +248,7 @@ export function Hex({ w }: { w: Workspace }) {
               </tbody>
             </table>
             <div className="tools">
+              <button onClick={() => w.decode(selected)}>Send to Decoder</button>
               <Save w={w} span={selected} label={'Byte range at 0x' + hex(selected.offset)} />
               {selected.size <= limits.copy ? (
                 <>

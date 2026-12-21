@@ -14,3 +14,7 @@ No deployment or repository configuration was performed. The intended origin is 
 ## Hosting boundaries
 
 GitHub Pages does not expose a general repository-defined response-header configuration. The build supplies a meta CSP and referrer policy. Meta CSP cannot implement frame-ancestors, reporting-only policies or a separate worker response policy. See [CSP Level 3](https://www.w3.org/TR/CSP3/). Verify the effective headers at the live origin. Before production, consider a static host supporting explicit CSP headers on HTML and workers, frame-ancestors 'none', nosniff, Permissions-Policy and a reviewed transport policy. Re-test origin isolation and external request denial after any change. Never rely on a front-end environment variable to protect secrets.
+
+## Candidate and repository controls
+
+Require protected main, CI, dependency and offline acceptance checks, review by another maintainer where practical, signed commits, restricted workflow permissions, MFA and hardware-backed authentication. Restrict github-pages and release-candidate environments to reviewed main commits. The manual candidate workflow verifies the exact SHA and stores only an unsigned seven-day Actions artifact. It does not publish. See [release checklist](docs/RELEASE_CHECKLIST.md).

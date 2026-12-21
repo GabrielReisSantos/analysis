@@ -1,8 +1,10 @@
 # Binary Analysis Studio
 
-**BAS 0.3.0** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
+**BAS 0.4.3** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
 
 _Offense by curiosity. Defense by design._
+
+Open [URL Intelligence](docs/URL_INTELLIGENCE.md) at `/#url` and paste an address. The ten investigation views start in Local Only. Development and the opt-in web build offer **Review passive lookups** for registration and certificate records, plus **Review DNS queries** for separately authorised live questions. Choose sources and approve the exact request list. Standard and packaged builds retain local analysis and imports without any online client.
 
 ## Run locally
 
@@ -15,14 +17,30 @@ npm run dev
 
 Open the loopback address Vite prints. For the production policy, run `npm run build` followed by `npm run preview`. Use HTTPS or localhost for Web Crypto. Opening index.html directly from disk is unsupported. Use only harmless synthetic fixtures for testing. Do not select sensitive files on a development server.
 
-1. Choose **Try Sample** to generate a deterministic training record, or drag one file up to 32 MiB into the workspace. A new file replaces all current results and notes.
+To try the domain workspace without contacting a provider, inspect `store.example.com` and use the [synthetic training records](docs/URL_INTELLIGENCE.md#optional-local-records). For the separate online-capable build, see the [mode and privacy guide](docs/URL_INTELLIGENCE.md#choose-a-mode). Live DNS may reach authoritative nameservers. Historical certificates cannot establish current TLS validity.
+
+1. Choose **Try Sample** to generate a deterministic training record, or drag one file up to 32 MiB into the workspace. Quick inspection replaces the current file. Create an investigation first to retain evidence across changes.
 2. Check File Information for format evidence, extension consistency, browser metadata and SHA-256/384/512. Paste a trusted hexadecimal digest to compare.
 3. Filter Strings or IOC Explorer. Click a value for context or its offset for Hex Explorer. Use the Inspector to compare numeric interpretations. The Entropy chart links block ranges to the same selection.
 4. Open **File Structure** for the PE or ELF inspector. Inspect a field for its interpretation and raw bytes. An offset selects that field in Hex. A reference opens the corresponding validated range.
 5. In **Findings**, filter by severity or category, expand the evidence and review alternative explanations. Follow a related tool to see overlapping ranges. Use **Show all ranges** to remove that restriction. Findings JSON includes all matching observations and excludes notebook notes.
 6. Save a range and annotate it in Notebook. Export selected evidence as JSON only when appropriate. Clear Session drops in-app state. It cannot revoke downloaded copies or clear the system clipboard.
 
-The analysis engine has no third-party runtime dependencies. All parsed content is untrusted. No provider, API key, model or external lookup is enabled. See [privacy](PRIVACY.md), [security](SECURITY.md) and [limitations](KNOWN_LIMITATIONS.md).
+The analysis engine has no third-party runtime dependencies. All parsed content is untrusted. No provider or external lookup is enabled by default. No API key or model is required. See [privacy](PRIVACY.md), [security](SECURITY.md) and [limitations](KNOWN_LIMITATIONS.md).
+
+## Investigation workflow
+
+1. Open **Investigation** and choose **Create case**. Enter the title, optional analyst, status and scope. The case stays in memory. Add files one at a time. Reopening a saved case requires explicitly selecting its JSON, then **Reselect file** to verify each reference by SHA-256. A renamed file can match. A same-name file with different bytes cannot.
+2. In **Comparison**, use the current analysis as A or choose another baseline. Select B, navigate changed ranges and compare retained records. Changes include unmatched tails. Insertions can shift every later position. Both files remain local.
+3. Use **Send to Decoder** on a string or selected bytes. Choose a transformation, review the inert output and bookmark relevant results. Manual edits detach the original file link.
+4. In **Notebook**, filter, group, annotate and select evidence. **Timeline** records analyst actions during this session. Use **Reports** to choose sections and matching evidence, then inspect the frozen preview before downloading JSON, CSV, Markdown or standalone HTML. Use Print / PDF for browser printing.
+5. Export the case explicitly to keep the investigation. The case file excludes the original buffers, timeline and decoder history. Clear controls are in **Security and Privacy**. Downloaded evidence can contain sensitive text. Keep it private.
+
+Use Ctrl/Cmd + K to search workspaces, Escape to close the palette, and browser history to return to a previous tool. The Documentation workspace lists shortcuts.
+
+## Screenshots
+
+These v0.4.0 workflow screenshots use synthetic data in Chromium. Compare [desktop](docs/screenshots/comparison-1440.png), [tablet](docs/screenshots/comparison-768.png) and [mobile](docs/screenshots/comparison-390.png) layouts. Follow the workflow through [case details](docs/screenshots/case.png), [decoder](docs/screenshots/decoder.png), [notebook](docs/screenshots/notebook.png) and [report selection](docs/screenshots/reports.png). View the report preview on [desktop](docs/screenshots/preview-1440.png), [tablet](docs/screenshots/preview-768.png) or [mobile](docs/screenshots/preview-390.png).
 
 ## Commands
 
@@ -36,16 +54,23 @@ The analysis engine has no third-party runtime dependencies. All parsed content 
 | `npm test` or `npm run test:unit` | Non-interactive Vitest suite |
 | `npm run test:e2e` | Chromium, Firefox and WebKit workflows on existing dist |
 | `npm run test:privacy` | Three-engine network, storage, export and reset checks on dist |
+| `npm run test:enrichment` | Build and test the optional web variant with mocked registry, CT and DNS responses |
 | `npm run test:performance` | Chromium profile matrix, cancellation, memory sampling and switching on dist |
-| `npm run verify` | Lint, unit tests, type check, build, browser and privacy suites in order |
+| `npm run verify` | Lint, unit tests, type check, production build, browser, privacy and security checks |
+| `npm run verify:release` | Full web, mocked provider, performance, extracted offline package and reproducibility checks |
 
 For browser tests, install the matching engines with `npx --no-install playwright install --with-deps chromium firefox webkit`. Run the browser commands sequentially after building. The performance suite is separate from verify. Browser installation with Linux host dependencies can require administrator access. See [testing](TESTING.md) for the temporary WebKit setup.
 
 ## Project guide
 
+- [Review of 0.3.0](docs/V030_REVIEW.md), [0.4.0 measurements](docs/PERFORMANCE_V040.md), [future behavioural evidence](docs/BEHAVIOURAL_ANALYSIS_ARCHITECTURE.md)
 - [Review of 0.2.0](docs/V020_REVIEW.md), [0.3.0 measurements](docs/PERFORMANCE_V030.md)
 - [Architecture](ARCHITECTURE.md), [threat model](THREAT_MODEL.md), [dependencies](DEPENDENCIES.md)
 - [Testing](TESTING.md), [deployment](DEPLOYMENT.md), [change history](CHANGELOG.md)
 - [Progress](PROGRESS.md), [roadmap](ROADMAP.md), [contributor instructions](AGENTS.md)
 
 Repository [GabrielReisSantos/analysis](https://github.com/GabrielReisSantos/analysis) · [MIT license](LICENSE).
+
+## Distribution and verification
+
+Run `npm run package:offline` to build an unsigned ZIP and SBOM in release/. Use `npm run verify:release` for full verification. See [offline use](README-OFFLINE.md), [verification](docs/OFFLINE_VERIFICATION.md), [security report](docs/SECURITY_HARDENING_V041.md) and [signing](docs/RELEASE_SIGNING.md). Use Security and Privacy for policy details and sanitized diagnostics. Confirm the full backup JSON before saving. For sharing, select report sections, apply exclusions, inspect the preview and explicitly approve export.

@@ -1,6 +1,37 @@
 # Development log
 
-## Current state • 0.3.0 • 2026-12-21
+## Unreleased • 2026-12-21
+
+The [URL & Domain Intelligence Center](docs/URL_INTELLIGENCE.md) adds ten views, calendar ages, scoped certificate history, DNS and mail policy interpretation, historical evidence, a filterable timeline and report-ready findings. Paste an address at `/#url`. Use **Review passive lookups** or **Review DNS queries** on the development server or opt-in preview. The standard and offline bundles omit online clients. Registration is limited to .com and .net, CT to a partial page of unexpired root issuances. Hosting and reputation history require supplied records. No live target or domain was queried during verification.
+
+- `BAS_VERIFY_CANDIDATE=1 npm run verify:release` passed on Linux with Chromium, Firefox and WebKit. 166 unit, 78 end-to-end, 69 privacy, nine security, 12 mocked provider, three performance, 159 extracted browser, 38 HTTP and five inventory checks passed. The development server also passed a separate offline-intercepted Chromium smoke test. Reviewed desktop and mobile layouts.
+- After correcting singular count labels, reran lint, type checks, 166 unit and 24 focused browser checks and the development smoke test. Two fresh builds matched all 17 outputs. Candidate ZIP SHA-256 `4f07fefe5f1cdf9bd0251f23f45a9a8d8bbcd1f1cea1700a6f7a1d617bc77ff3`.
+- Preserved version 0.4.3 and its archived distribution. New unsigned verification artifacts are isolated in `release/candidate/`. No commits, pushes or deployment.
+
+## 0.4.3 • Local development • 2026-12-21
+
+Added [passive intelligence](docs/URL_INTELLIGENCE.md) to `/#url`. Matching RDAP and certificate JSON work offline. The separate web variant requires one approval per registry lookup. CT remains import-only. No target traffic was observed. Live provider availability and CORS are unverified. Desktop and mobile layouts reviewed.
+
+- After 144 unit and 24 focused browser checks passed, bumped the version. Full `npm run verify:release` passed on Linux with Chromium, Firefox and WebKit using the documented WPE launcher. 144 unit, 78 end-to-end, 66 privacy, nine security, six mocked provider, three performance, 156 extracted browser, 38 HTTP and five inventory checks passed. WebKit exercised blocked requests and asserted redirect refusal because its test driver cannot fulfil a 302.
+- Two fresh installs reproduced 17 outputs. Unsigned `release/Binary-Analysis-Studio-v0.4.3-offline.zip` SHA-256 `6ee8e7977b11d1a6e7539280fa7e24f30398d24a12876272320447d652ae4434`. Production gate rejected the unsigned build as expected. No commits, pushes or deployment.
+
+## Previous state • 0.4.2 • 2026-12-21
+
+Standalone URL analysis and five evidence transfers passed the 134-test unit run, lint, build and six focused browser checks on each of web and freshly extracted offline assets. The version changed after those checks. Local suffix data is fixed to 20260129.1928-1.
+
+## Previous state • 0.4.1 • 2026-12-21
+
+[Local distribution verification](docs/SECURITY_HARDENING_V041.md) passed. 263 web and unit checks, 147 packaged browser cases, 38 HTTP cases and five tamper cases. Repeated outputs matched the uncommitted source snapshot. Unsigned and ineligible for production. No deployment.
+
+## Previous state • 0.4.0 • 2026-12-21
+
+Starting from develop at 9ea6c62, reproduced all 157 prior checks and recorded the [implementation review](docs/V030_REVIEW.md). Added ephemeral investigations, verified file reattachment, a second analysis controller, synchronized comparison, bounded decoding, evidence management, activity history, configurable reports, privacy controls and a command palette. Defined [read-only behavioural contracts](docs/BEHAVIOURAL_ANALYSIS_ARCHITECTURE.md) without a provider.
+
+- The production candidate passed type checking, lint, build, 104 unit checks, 78 browser workflows, 57 privacy checks and three Chromium performance tests. See [verification](TESTING.md) and [benchmarks](docs/PERFORMANCE_V040.md). The optional Linux WebKit launcher remains supported. No dependency graph change.
+- Ready for controlled staging review with synthetic data. Imported observations require independent review, report redaction is heuristic and physical devices, hosted controls and independent security testing remain open. No commit, push, merge or deployment performed for this milestone.
+- Suggested commit message is `feat: add local investigation cases, binary comparison and scoped reports`. Next is 0.5.0 read-only behavioural evidence analysis.
+
+## Previous state • 0.3.0 • 2026-12-21
 
 Local development milestone on develop, starting from 0b78f7b. No commit, push, merge, repository settings change or deployment was performed during this milestone. No new application packages, provider integrations or external analysis services.
 

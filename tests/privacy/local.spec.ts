@@ -1,5 +1,5 @@
 import { permitted, watchPolicy } from './allowed'
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../browser'
 
 test('production is local only, with inert evidence and no case persistence', async ({
   page,

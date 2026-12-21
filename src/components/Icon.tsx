@@ -1,4 +1,10 @@
 const paths = {
+  url:'M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2 M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+  case: 'M3 7h18v13H3z M9 7V4h6v3 M3 12h18 M10 12v2h4v-2',
+  comparison: 'M9 4H3v16h6 M15 4h6v16h-6 M8 10l-2 2 2 2 M16 10l2 2-2 2 M6 12h12',
+  reports: 'M4 3h16v18H4z M8 7h8 M8 11h8 M8 15h5',
+  timeline: 'M6 3v18 M3 6h6v4H3z M12 7h9 M12 10h6 M3 15h6v4H3z M12 16h9 M12 19h6',
+  decoder: 'M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18',
   findings: 'M5 22V3h8l2 3h6v10h-8l-2-3H5',
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   file: 'M6 2h8l5 5v15H5V2z M14 2v6h5 M9 12h6 M9 16h4',

@@ -3,7 +3,7 @@ import type { Request } from '@playwright/test'
 const paths = new Set([
   '/',
   '/mark.svg',
-  ...readdirSync('dist/assets')
+  ...readdirSync(process.env.BAS_ASSETS ?? 'dist/assets')
     .filter((path) => /\.(js|css)$/.test(path))
     .map((path) => '/assets/' + path),
 ])
@@ -67,7 +67,17 @@ export async function watchPolicy(page: Page, engine: string) {
       const host = window as unknown as {
         observePolicyEvent: (native: boolean, directive: string) => void
       }
-      host.observePolicyEvent(native, e.effectiveDirective)
+      host.observePolicyEvent(
+        native,
+        [
+          e.effectiveDirective,
+          (e.target as Element)?.tagName ?? 'document',
+          e.blockedURI,
+          location.hash,
+          e.lineNumber,
+          e.columnNumber,
+        ].join(' · '),
+      )
     })
   })
   return async () => {

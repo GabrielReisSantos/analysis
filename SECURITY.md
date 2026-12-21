@@ -1,10 +1,10 @@
 # Security policy
 
-This development build supports static inspection only. Keep the browser updated and use a trusted origin or isolated loopback environment. Follow organizational handling rules. Never use live malware, customer files or real credentials during development. For a security issue, use a private repository security report if available or contact the maintainer privately through gabrielreissantos.com. Share minimum synthetic reproduction steps. Do not post private samples, secrets or evidence in public issues.
+This development build supports static inspection and passive record review. Keep the browser updated and use a trusted origin or isolated loopback environment. Follow organizational handling rules. Never use live malware, customer files or real credentials during development. For a security issue, use a private repository security report if available or contact the maintainer privately through gabrielreissantos.com. Share minimum synthetic reproduction steps. Do not post private samples, secrets or evidence in public issues.
 
 ## Production controls
 
-The production HTML has a restrictive meta Content Security Policy before scripts and stylesheet imports.
+Standard web and offline HTML include a restrictive meta Content Security Policy before scripts and stylesheet imports. The [optional web build](docs/URL_INTELLIGENCE.md) allows document connections only to `https://rdap.verisign.com`, `https://api.certspotter.com` and `https://dns.google`. Its worker remains restricted in preview. The approval view is loaded on demand, with an explicit request list, response validation, cancellation and no redirects. Development also exposes these controls for synthetic tests. The standard deployment and offline bundles exclude the online adapter.
 
 | Directive | Reason |
 | --- | --- |
@@ -26,6 +26,20 @@ Use only fixed worker entry points. Never execute, inject or auto-open content. 
 
 The picker and worker enforce the 32 MiB cap. The shared reader validates safe integers and checks length against remaining file bytes. The parsers apply additional table, name, symbol, diagnostic and cumulative entropy budgets. Virtual addresses are never used directly as array indexes. Each worker has a 60-second timeout and generation number. Secondary jobs verify the original SHA-256 before returning new evidence. Failure messages avoid disclosing file contents. A digest match provides continuity within a case and says nothing about provenance.
 
-Evidence is displayed as inert text. BAS does not execute files, load named libraries, follow indicators or inspect signature trust. The browser grants access to the selected file. Copy requests a clipboard write only on user action. No clipboard read permission is required by BAS. Downloads use a locally created JSON Blob, a fixed output name and immediate URL revocation. Reports, notes and clipboard contents may be sensitive. See [privacy](PRIVACY.md) for verification limits.
+Evidence is displayed as inert text. BAS does not execute files, load named libraries, follow indicators or inspect signature trust. The browser grants access to the selected file. Copy requests a clipboard write only on user action. No clipboard read permission is required by BAS. Downloads use a locally created Blob with the selected content type, a fixed output name and immediate URL revocation. Reports, notes and clipboard contents may be sensitive. See [privacy](PRIVACY.md) for verification limits.
 
 CI and dependency review have read-only repository access. Checkout does not retain Git credentials. Dependencies are locked with integrity metadata and installed with scripts disabled. The security workflow checks registry, license, checksum and install hooks and runs npm audit. Workflow steps use full action SHAs. Pull requests receive no configured application secrets. The separate Pages workflow requires manual dispatch against the exact reviewed main SHA. Verification runs before artifact upload. Only the deploy job has Pages write and OIDC permissions. Repository settings, environment protection and hosted headers still require independent confirmation. No hosted job was triggered by this review.
+
+## Investigation controls
+
+The import boundary checks file size before reading, uses fatal UTF-8 decoding, bounds nesting and entry counts before parsing, then validates exact keys, enums, identifiers, times, lengths, digest syntax and range ownership. Invalid documents leave the current case intact. JSON has no code path or object merge into configuration. A SHA-256 match binds a local file to a reference. It cannot authenticate the imported narrative, filename, timestamps, findings or observed values. Inspect bytes independently before relying on imported claims.
+
+The second controller has its own generation and timeout. Replacing A cancels B. The comparison worker rereads and verifies A, then compares it with B. Only bounded range metadata and B's own analysis return to the page. Input budgets do not bound total browser memory. Decoder transformations use fixed platform operations on bounded data. The decoder has no eval, active preview, remote resolver or runtime provider.
+
+The report engine selects sections before serialization. Checked evidence must also match the report filter. It escapes standalone HTML, escapes Markdown syntax, quotes CSV cells and prefixes formula-like cells with an apostrophe. HTML has a separate default-deny meta policy permitting only inline presentation styles. The application document keeps its original stricter policy. Reports use fixed styles, no script, no remote assets and no automatic navigation. Print uses the frozen preview and print CSS. Browser headers, footers, spool files and destination handling remain outside BAS.
+
+No credential store exists. The report engine withholds fields matching common credential patterns. Arbitrary secret strings, unknown formats or values split across fields can evade detection. Case exports and direct evidence exports intentionally retain analyst text. Review all exports locally, keep them out of source control and use trusted readers. Treat spreadsheets and downstream Markdown renderers as separate trust boundaries.
+
+## Distribution controls
+
+See [response controls](docs/SECURITY_HEADERS.md) for the full production policy, including denial of frames, fonts, media, manifest and script attributes. Preview and packaged responses restrict workers too. Review [signing](docs/RELEASE_SIGNING.md) before trusting downloaded code and follow [incident response](docs/INCIDENT_RESPONSE.md) on any discrepancy.

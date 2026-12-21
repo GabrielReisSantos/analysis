@@ -3,7 +3,8 @@ import { Icon } from '../components/Icon'
 import { IntakeArt } from '../components/IntakeArt'
 import { Details } from '../components/common'
 import { titles, type Page } from '../app/model'
-import { network } from '../security/policy'
+import { build } from '../security/network'
+import { SecurityInfo, OfflineGuide, Transparency } from './SecurityInfo'
 
 export function Welcome({ choose, demo, page }: { page: Page; choose: () => void; demo: () => void }) {
   return (
@@ -14,6 +15,12 @@ export function Welcome({ choose, demo, page }: { page: Page; choose: () => void
           ? 'Inspect files, explore raw bytes, and investigate indicators in your browser.'
           : 'Open a file or try the synthetic sample to use ' + titles[page] + '.'}
       </p>
+      {build.edition === 'Offline' && (
+        <p className="hint">
+          Offline Edition · Local processing enabled · External integrations disabled. Unsigned
+          development build.
+        </p>
+      )}
       <div className="intake">
         <IntakeArt />
         <h2>Drop a file here</h2>
@@ -62,6 +69,13 @@ export function Welcome({ choose, demo, page }: { page: Page; choose: () => void
 }
 
 type Props = {
+  s: import('../app/useInvestigation').Studio
+  pair?: import('../engines/compare').Pair
+  workers: number
+  comparing: string
+  clearFile: () => void
+  clearPair: () => void
+  clearCase: () => void
   page: Page
   learning: boolean
   learn: (v: boolean) => void
@@ -72,7 +86,24 @@ type Props = {
   loaded: boolean
   version: string
 }
-export function Resources({ page, learning, learn, demo, clear, since, busy, loaded, version }: Props) {
+export function Resources({
+  page,
+  learning,
+  learn,
+  demo,
+  clear,
+  since,
+  busy,
+  loaded,
+  version,
+  s,
+  pair,
+  workers,
+  comparing,
+  clearFile,
+  clearPair,
+  clearCase,
+}: Props) {
   const [now, tick] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 1000)
@@ -83,40 +114,103 @@ export function Resources({ page, learning, learn, demo, clear, since, busy, loa
       <h1>{titles[page]}</h1>
       {page === 'privacy' && (
         <>
+          <SecurityInfo />
           <Details
             entries={{
-              Mode: network.mode,
+              Mode: 'LOCAL_ONLY',
               'Local analysis': busy ? 'Working' : loaded ? 'File in memory' : 'Ready',
-              'Active workers': busy ? 1 : 0,
+              'Active workers': workers,
+              'Loaded files': Number(loaded) + Number(!!pair),
+              Investigation: (s.active ? s.c.title : 'Quick inspection') + ' · ' + s.c.status,
+              'File references': s.c.files.length,
+              'URL inspection': s.url ? 'One local observation' : 'None',
+              'Passive records':
+                (s.url?.passive?.rdap ? 1 : 0) +
+                (s.url?.passive?.certs?.length ?? 0) +
+                Object.keys(s.url?.passive?.live ?? {}).length +
+                (s.url?.passive?.history ? 1 : 0),
+              'Evidence items': s.c.evidence.length,
+              'Analyst notes': s.c.evidence.filter((b) => b.note).length + Number(!!s.c.notes),
+              'Temporary data':
+                s.events.length +
+                ' activities · ' +
+                s.decoder.history.length +
+                ' transformations · ' +
+                (s.decoder.input.length + s.decoder.output.length) +
+                ' decoder characters',
+              'External network': __ENRICHMENT__ ? 'Approved lookups only' : 'No analysis endpoints',
               'External AI': 'Off',
-              Provider: network.provider,
+              Provider: __ENRICHMENT__ ? 'Verisign, SSLMate, Google DNS · opt-in' : 'None',
               'API credential': 'None',
               'Persistent case storage': 'None',
               'Stored models': 'None',
-              'Analysis requests': network.requests,
-              'External destinations': network.destinations.join(', ') || 'None',
               'Session duration': Math.floor((now - since) / 1000) + ' seconds',
             }}
           />
-          <p>
-            The app loads its own assets, including a worker, from this site. Analysis runs in memory.
-            The production policy blocks document connections. The worker has no network operations. No
-            model downloads, uploads or AI calls are implemented.
-          </p>
-          <p>
-            This panel describes application activity. It cannot monitor extensions, the operating
-            system, browser traffic or hosting logs. Downloads and clipboard contents remain outside
-            session control. Clearing releases references without guaranteeing memory erasure.
-          </p>
-          <button onClick={clear}>Clear Session</button>
+          <h2>Manage local data</h2>
+          <div className="clearRows">
+            <div>
+              <button onClick={clearPair} disabled={!pair && !comparing}>
+                Clear comparison
+              </button>
+              <p>Release File B and difference results. Keep references and saved evidence.</p>
+            </div>
+            <div>
+              <button onClick={clearFile} disabled={!loaded && !workers}>
+                Clear current file
+              </button>
+              <p>
+                Release the active file and dependent comparison. Keep case references, evidence and
+                decoder text.
+              </p>
+            </div>
+            <div>
+              <button onClick={clearCase}>Clear investigation</button>
+              <p>
+                Remove files, evidence, activity, case details, URL inspection and decoder data. Keep
+                workspace preferences.
+              </p>
+            </div>
+            <div>
+              <button onClick={clear}>Clear Session</button>
+              <p>Reset the entire workspace, including preferences and session clock.</p>
+            </div>
+          </div>
         </>
       )}
       {page === 'docs' && (
         <>
           <h2>Local investigation guide</h2>
           <p>
-            Choose or drop one file up to 32 MiB. Opening a new file replaces the current case and
-            notebook. Export notes before switching. Files are read as bytes and never executed.
+            Choose or drop one file up to 32 MiB. In quick inspection, opening a new file replaces the
+            current analysis and notebook. Export notes before switching. Files are read as bytes and
+            never executed.
+          </p>
+          <h2>Inspect an address</h2>
+          <p>
+            Open <a href="#url">URL Intelligence</a> without a file or send an address from another
+            tool. The input stays in memory. Edit original reveals credentials and query values. Use
+            local imports for RDAP and certificate JSON. Bookmark only the observations you want to
+            keep. Neither an old registration nor a historical certificate establishes that a site is
+            safe.
+          </p>
+          <h2>Work across files</h2>
+          <p>
+            Create an <a href="#case">investigation</a> to keep bookmarks across file changes. Export
+            the case JSON before closing the tab. Import restores unverified records. Reselect each
+            original to check its SHA-256 and length before navigating to the bytes.
+          </p>
+          <p>
+            In <a href="#comparison">Comparison</a>, A is the baseline. Select B to compare equal
+            offsets. Insertions can shift every subsequent byte. Use the record table to compare
+            retained values and inspect coverage warnings. Send a selected string or hex range to
+            <a href="#decoder"> Decoder</a> to transform a copy. Editing input removes its source link.
+          </p>
+          <p>
+            Select relevant items in <a href="#notebook">Notebook</a> and review the sections in
+            <a href="#reports"> Reports</a>. Only checked evidence matching the report filter is
+            included. Inspect the preview for sensitive material. The
+            <a href="#timeline"> timeline</a> records your actions in this session only.
           </p>
           <h2>Identify and verify</h2>
           <p>
@@ -147,10 +241,12 @@ export function Resources({ page, learning, learn, demo, clear, since, busy, loa
           </p>
           <h2>Keyboard shortcuts</h2>
           <p>
-            Use Tab to reach a control, Enter to activate it and Escape to close mobile navigation. In
-            Hex Explorer, arrows move by byte or row, Shift extends a range, and Home and End reach file
-            boundaries. Jump accepts decimal or 0x-prefixed offsets. Search text uses UTF-8. In Entropy,
-            use the arrow keys to select a block.
+            Use Ctrl or Cmd + K to open the command palette. Ctrl or Cmd + F uses browser search. Alt +
+            Left follows browser history. Use Tab to reach a control, Enter to activate it and Escape to
+            close the palette, inspector or mobile navigation. In Hex Explorer, arrows move by byte or
+            row, Shift extends a range, and Home and End reach file boundaries. Jump accepts decimal or
+            0x-prefixed offsets. Search text uses UTF-8. In Entropy, use the arrow keys to select a
+            block.
           </p>
           <h2>Limits</h2>
           <p>
@@ -205,6 +301,7 @@ export function Resources({ page, learning, learn, demo, clear, since, busy, loa
       )}
       {page === 'settings' && (
         <>
+          <OfflineGuide />
           <h2>Workspace</h2>
           <label>
             <input type="checkbox" checked={learning} onChange={(e) => learn(e.target.checked)} />{' '}
@@ -224,6 +321,7 @@ export function Resources({ page, learning, learn, demo, clear, since, busy, loa
           <h2>Binary Analysis Studio · v{version}</h2>
           <p>Independent static file inspection by Gabriel Reis Santos.</p>
           <p>Offense by curiosity. Defense by design.</p>
+          <Transparency />
           <p>MIT license · gabrielreissantos.com</p>
         </>
       )}

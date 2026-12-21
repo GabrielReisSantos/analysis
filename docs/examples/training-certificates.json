@@ -1,0 +1,9 @@
+[
+  {
+    "dns_names": ["store.example.com"],
+    "issuer": { "name": "Training CA" },
+    "not_before": "2021-06-01T00:00:01Z",
+    "not_after": "2022-06-01T00:00:01Z",
+    "observed_at": "2021-06-05T00:00:01Z"
+  }
+]

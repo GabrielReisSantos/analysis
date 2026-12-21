@@ -1,16 +1,37 @@
+import { build, resetDiagnostics } from '../security/network'
 import { StructureView } from '../features/StructureView'
-import { findings } from '../engines/findings'
+import { Case, Timeline } from '../features/Case'
+import { Notebook } from '../features/Notebook'
+import { Comparison } from '../features/Comparison'
+import { UrlIntelligence } from '../features/UrlIntelligence'
+import { Decoder } from '../features/Decoder'
+import { Reports } from '../features/Reports'
+import { Palette } from '../features/Palette'
+import { useInvestigation } from './useInvestigation'
+import {
+  hash,
+  reference,
+  observations as derive,
+  item,
+  matches,
+  type Source,
+  type Reference,
+  type Investigation,
+  type Evidence,
+} from '../engines/case'
+import { checkPair, compare, type Pair } from '../engines/compare'
+import { bytesHex } from '../engines/binary'
 import { Findings } from '../features/Findings'
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { Controller } from '../workers/controller'
 import type { Analysis, Job } from '../workers/protocol'
 import { checkSize, limits } from '../security/policy'
 import { hex, human, Reader, type Span } from '../engines/binary'
-import { groups, titles, current, same, type Page, type Bookmark, type Workspace } from './model'
+import { groups, titles, current, same, type Page, type Workspace } from './model'
 import { sample } from './sample'
 import { Icon } from '../components/Icon'
 import { Welcome, Resources } from '../features/Welcome'
-import { Overview, FileInfo, Notebook } from '../features/Overview'
+import { Overview, FileInfo } from '../features/Overview'
 import { Explorer } from '../features/Explorer'
 import { Hex } from '../features/Hex'
 import { Entropy } from '../features/Entropy'
@@ -44,22 +65,32 @@ function Session({ clear }: { clear: () => void }) {
   const [selected, select] = useState<Span>({ offset: 0, size: 0 })
   const pending = useRef<{ to: Page; span: Span } | undefined>(undefined)
   const [related, relate] = useState<Span>()
-  const observations = useMemo(
-    () =>
-      data && file
-        ? findings({
-            size: file.size,
-            mime: file.type,
-            date: data.date,
-            identity: data.identity,
-            global: data.distribution.global,
-            structure: data.structure,
-            strings: data.strings,
-          })
-        : [],
-    [data, file],
+  const s = useInvestigation(notice)
+  const [second] = useState(() => new Controller())
+  const [pair, pairSet] = useState<Pair>(),
+    [comparing, setComparing] = useState('')
+  const [palette, showPalette] = useState(false),
+    [diffOnly, diffReport] = useState(false)
+  const [epoch, renew] = useState(0)
+  const wanted = useRef<{ ref: Reference; span?: Span } | undefined>(undefined)
+  const observations = useMemo(() => (data && file ? derive(file, data) : []), [data, file])
+  const result = useMemo(
+    () => (file && data && pair ? compare(file, data, pair) : undefined),
+    [file, data, pair],
   )
-  const [bookmarks, update] = useState<Bookmark[]>([])
+  const bookmarks = data ? s.c.evidence.filter((b) => b.sha256 === hash(data)) : []
+  const source: Source =
+    page === 'structure'
+      ? data?.identity.format === 'Windows PE'
+        ? 'PE Inspector'
+        : data?.identity.format === 'ELF'
+          ? 'ELF Inspector'
+          : 'File Structure'
+      : page === 'overview'
+        ? 'Entropy'
+        : (titles[page] as Source)
+  const bookmark = (span: Span) => bookmarks.find((b) => b.module === source && same(b, span))
+  const workers = Number(!!busy) + Number(!!comparing)
   const [since] = useState(Date.now)
   const input = useRef<HTMLInputElement>(null),
     main = useRef<HTMLElement>(null)
@@ -68,30 +99,45 @@ function Session({ clear }: { clear: () => void }) {
       relate(pending.current?.to === current() ? pending.current.span : undefined)
       pending.current = undefined
       navigate(current())
+      if (current() !== 'reports') diffReport(false)
+      showPalette(false)
       drawer(false)
       notice('')
       main.current?.scrollTo(0, 0)
       main.current?.focus()
     }
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') drawer(false)
+      if (e.key === 'Escape') {
+        drawer(false)
+        showPalette(false)
+        main.current?.querySelector<HTMLButtonElement>('[aria-label="Close evidence"]')?.click()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !e.altKey) {
+        e.preventDefault()
+        showPalette(true)
+      }
     }
     window.addEventListener('hashchange', change)
     window.addEventListener('keydown', escape)
     return () => {
       controller.cancel()
+      second.cancel()
       window.removeEventListener('hashchange', change)
       window.removeEventListener('keydown', escape)
     }
-  }, [controller])
+  }, [controller, second])
   function jump(span: Span) {
     if (data && span.size > 0 && new Reader(data.bytes).has(span.offset, span.size)) {
       select({ offset: span.offset, size: span.size })
       location.hash = 'hex'
     }
   }
-  function run(job: Job, source = file) {
+  function run(job: Job, source = file, expected?: Reference, dest?: Span, selectionId?: string) {
     if (!source) return
+    if (comparing && job.kind !== 'analyze') {
+      notice('Wait for comparison or cancel it before starting a secondary scan.')
+      return
+    }
     const start = performance.now()
     notice('')
     progress({ label: 'Starting worker', progress: 0 })
@@ -109,12 +155,35 @@ function Session({ clear }: { clear: () => void }) {
             notice(r.message)
             if (job.kind === 'analyze') setFile(undefined)
             break
-          case 'analysis':
+          case 'analysis': {
+            const ref = reference(source, r.data)
+            const known = s.c.files.find((f) => f.sha256 === ref.sha256)
+            if ((expected && !matches(expected, r.data)) || (known && !matches(known, r.data))) {
+              setFile(undefined)
+              notice(
+                'File identity mismatch. SHA-256 or byte length differs from the case reference. No file attached.',
+              )
+              return
+            }
+            if (s.active && !known && s.c.files.length >= limits.references) {
+              setFile(undefined)
+              notice('Case reference limit reached.')
+              return
+            }
+            s.attach(ref, selectionId)
             setData(r.data)
             time(Math.round(performance.now() - start))
-            select({ offset: 0, size: source.size ? 1 : 0 })
+            select(
+              dest
+                ? { offset: dest.offset, size: dest.size }
+                : { offset: 0, size: source.size ? 1 : 0 },
+            )
+            if (dest) location.hash = 'hex'
+            else if (expected) location.hash = 'overview'
             break
+          }
           case 'strings':
+            if (data) s.attach(reference(source, { ...data, strings: r.data, minimum: r.minimum }))
             setData((d) => d && { ...d, strings: r.data, minimum: r.minimum })
             break
           case 'distribution':
@@ -128,27 +197,136 @@ function Session({ clear }: { clear: () => void }) {
       job.kind === 'analyze' ? undefined : data?.digests['SHA-256'],
     )
   }
-  function open(f: File) {
+  function clearPair() {
+    second.cancel()
+    setComparing('')
+    pairSet(undefined)
+    diffReport(false)
+  }
+  function clearFile() {
+    controller.cancel()
+    progress(undefined)
+    clearPair()
+    setFile(undefined)
+    setData(undefined)
+    relate(undefined)
+    pending.current = undefined
+    wanted.current = undefined
+    select({ offset: 0, size: 0 })
+    time(0)
+    notice('')
+    renew((v) => v + 1)
+  }
+  function replace(value?: Investigation) {
+    if (
+      !s.allow(
+        value ? 'Import this case and replace the current investigation?' : 'Clear this investigation?',
+      )
+    )
+      return
+    clearFile()
+    s.reset(value)
+    if (!value) s.activate(true)
+    location.hash = 'case'
+  }
+  function clearAll() {
+    if (s.allow('Clear the entire session?')) {
+      controller.cancel()
+      second.cancel()
+      resetDiagnostics()
+      clear()
+    }
+  }
+  function open(f: File, expected?: Reference, dest?: Span, keep = false) {
     try {
       checkSize(f.size)
     } catch {
       notice('File exceeds the 32 MiB limit.')
       return
     }
-    controller.cancel()
-    relate(undefined)
-    pending.current = undefined
+    const scratch = !s.active && !keep && !expected && !!(file || s.c.files.length)
+    if (scratch && !s.allow('Replace quick inspection? Create a case first to keep its evidence.'))
+      return
+    clearFile()
+    if (scratch) s.reset()
+    const selectedId = s.record('File selected', '', '', f.name.slice(0, 512))
     setFile(f)
-    setData(undefined)
-    update([])
-    time(0)
-    select({ offset: 0, size: 0 })
     drawer(false)
-    if (file || ['learning', 'docs', 'privacy', 'settings', 'about'].includes(page))
+    if (
+      !expected &&
+      page !== 'comparison' &&
+      (file ||
+        [
+          'learning',
+          'docs',
+          'privacy',
+          'settings',
+          'about',
+          'case',
+          'notebook',
+          'reports',
+          'timeline',
+          'url',
+          'decoder',
+        ].includes(page))
+    ) {
+      navigate('overview')
       location.hash = 'overview'
-    run({ kind: 'analyze' }, f)
+    }
+    run({ kind: 'analyze' }, f, expected, dest, selectedId)
   }
-  const choose = () => input.current?.click(),
+  function compareFile(f: File) {
+    if (!file || !data || busy) return
+    try {
+      checkPair(file.size, f.size)
+    } catch {
+      notice('Choose two files of at most 32 MiB each.')
+      return
+    }
+    clearPair()
+    notice('')
+    setComparing('Starting comparison')
+    const selectedId = s.record('File selected', '', '', 'B · ' + f.name.slice(0, 512))
+    second.start(f, { kind: 'analyze', baseline: { file, sha256: hash(data) } }, (r) => {
+      if (r.kind === 'progress') {
+        setComparing(r.label)
+        return
+      }
+      setComparing('')
+      if (r.kind !== 'analysis' || !r.delta) {
+        notice(r.kind === 'error' ? r.message : 'Comparison unavailable.')
+        return
+      }
+      const ref = reference(f, r.data),
+        known = s.c.files.find((x) => x.sha256 === ref.sha256)
+      if (known && !matches(known, r.data)) {
+        notice('File identity mismatch.')
+        return
+      }
+      if (!known && s.c.files.length >= limits.references) {
+        notice('Case reference limit reached.')
+        return
+      }
+      if (!known) s.attach(ref, selectedId)
+      else s.bind(selectedId, ref.sha256)
+      pairSet({ file: f, data: r.data, delta: r.delta })
+      s.record('Comparison completed', ref.sha256, '', 'Baseline · ' + hash(data))
+    })
+  }
+  function returnTo(e: Evidence) {
+    const ref = s.c.files.find((x) => x.sha256 === e.sha256)
+    if (!ref) return
+    if (data && matches(ref, data)) jump(e)
+    else if (pair && matches(ref, pair.data)) open(pair.file, ref, e)
+    else {
+      wanted.current = { ref, span: e }
+      input.current?.click()
+    }
+  }
+  const choose = () => {
+      wanted.current = undefined
+      input.current?.click()
+    },
     demo = () => open(sample())
   const w: Workspace | undefined =
     file && data
@@ -168,31 +346,149 @@ function Session({ clear }: { clear: () => void }) {
           jump,
           run,
           bookmarks,
+          bookmark,
           learning,
           notice,
-          save: (s, label, note) => {
-            if (!s.size || !new Reader(data.bytes).has(s.offset, s.size)) return
-            const old = bookmarks.find((b) => same(b, s))
-            if (!old && bookmarks.length >= limits.notes) {
-              notice('Notebook full. Remove a bookmark first.')
+          save: (span, label, note) => {
+            if (!span.size || !new Reader(data.bytes).has(span.offset, span.size)) return
+            const old = bookmark(span)
+            if (old) {
+              if (note !== undefined) s.update(old.id, { note: note.slice(0, limits.note) })
               return
             }
-            const item = {
-              offset: s.offset,
-              size: s.size,
-              label: label.slice(0, limits.characters),
-              note: (note ?? old?.note ?? '').slice(0, limits.note),
+
+            const linked = observations.filter((f) => f.source && same(f.source, span))
+            const rule = linked.find((f) => label.startsWith(f.ruleId))
+            const value =
+              rule?.evidence ??
+              (source === 'Entropy'
+                ? data.distribution.blocks[
+                    Math.floor(span.offset / data.distribution.blockSize)
+                  ].toFixed(4) + ' bits/B'
+                : label)
+            const evidence = item(
+              source,
+              hash(data),
+              span,
+              label,
+              value,
+              'Static observation · retained text may be clipped. Verify against original bytes.',
+            )
+            evidence.rules = [...new Set(linked.map((f) => f.ruleId))]
+            if (rule) {
+              evidence.confidence = rule.confidence
+              evidence.category = rule.category
             }
-            update(old ? bookmarks.map((b) => (b === old ? item : b)) : [...bookmarks, item])
+            if ('category' in span && typeof span.category === 'string')
+              evidence.category = span.category
+            if ('value' in span && typeof span.value === 'string')
+              evidence.observed = span.value.slice(0, 1024)
+            if (source === 'Hex Explorer')
+              evidence.observed =
+                'Selected ' +
+                span.size +
+                ' bytes starting at 0x' +
+                hex(span.offset) +
+                ' · first byte 0x' +
+                hex(data.bytes[span.offset], 2)
+            s.add(evidence)
           },
-          remove: (s) => update(bookmarks.filter((b) => !same(b, s))),
+          review: (id) => s.record('Finding reviewed', hash(data), '', id),
+          inspectUrl: (span, value) =>
+            s.inspect(value, {
+              sha256: hash(data),
+              offset: span.offset,
+              size: span.size,
+              path: titles[page],
+            }),
+          decode: (span, value) => {
+            if (value === undefined && span.size * 3 - 1 > limits.decoder) {
+              notice('Selection exceeds Decoder input limit. Select up to 21,845 bytes.')
+              return
+            }
+            if (s.decoder.input && !confirm('Replace the current decoder input and output?')) return
+            s.setDecoder({
+              ...s.decoder,
+              input: value ?? bytesHex(data.bytes.subarray(span.offset, span.offset + span.size)),
+              method: value === undefined ? 'UTF-8' : 'Base64 decode',
+              output: '',
+              done: false,
+              error: '',
+              origin: {
+                offset: span.offset,
+                size: span.size,
+                sha256: hash(data),
+                path: titles[page] + (value === undefined ? ' · original bytes' : ' · retained text'),
+              },
+            })
+            location.hash = 'decoder'
+          },
         }
       : undefined
   function view() {
+    if (page === 'case')
+      return (
+        <Case
+          s={s}
+          w={w}
+          pair={pair}
+          open={(f, ref) => open(f, ref, undefined, true)}
+          busy={!!workers}
+          replace={replace}
+        />
+      )
+    if (page === 'notebook' && (w || s.active || s.c.evidence.length))
+      return <Notebook s={s} w={w} returnTo={returnTo} />
+    if (page === 'url') return <UrlIntelligence key={epoch} s={s} />
+    if (page === 'decoder') return <Decoder s={s} />
+    if (page === 'timeline') return <Timeline s={s} w={w} />
+    if (page === 'comparison')
+      return (
+        <Comparison
+          s={s}
+          w={w}
+          b={pair}
+          result={result}
+          open={open}
+          compare={compareFile}
+          clear={clearPair}
+          report={() => {
+            diffReport(true)
+            location.hash = 'reports'
+          }}
+          busy={!!busy}
+        />
+      )
+    if (page === 'reports')
+      return (
+        <Reports s={s} w={w} pair={pair} comparison={result} version={version} diffOnly={diffOnly} />
+      )
     if (['learning', 'docs', 'privacy', 'settings', 'about'].includes(page))
       return (
         <Resources
-          {...{ page, learning, learn, demo, clear, since, busy: !!busy, loaded: !!data, version }}
+          {...{
+            page,
+            learning,
+            learn,
+            demo,
+            clear: clearAll,
+            since,
+            busy: !!workers,
+            loaded: !!data,
+            version,
+            s,
+            workers,
+            comparing,
+            pair,
+            clearFile,
+            clearPair,
+            clearCase: () => {
+              if (s.allow('Clear this investigation and its files?')) {
+                clearFile()
+                s.reset()
+              }
+            },
+          }}
         />
       )
     if (!w) return busy ? null : <Welcome {...{ choose, demo, page }} />
@@ -203,8 +499,6 @@ function Session({ clear }: { clear: () => void }) {
         return <FileInfo w={w} />
       case 'findings':
         return <Findings w={w} version={version} />
-      case 'notebook':
-        return <Notebook w={w} />
       case 'strings':
       case 'ioc':
         return <Explorer key={page} w={w} ioc={page === 'ioc'} />
@@ -243,10 +537,13 @@ function Session({ clear }: { clear: () => void }) {
         ref={input}
         onChange={(e) => {
           const f = e.target.files?.[0]
-          if (f) open(f)
+          const target = wanted.current
+          wanted.current = undefined
+          if (f) open(f, target?.ref, target?.span)
           e.target.value = ''
         }}
       />
+      {palette && <Palette close={() => showPalette(false)} />}
       <header>
         <button
           className="bare hamburger"
@@ -269,21 +566,25 @@ function Session({ clear }: { clear: () => void }) {
           </div>
         )}
         <div className="spacer" />
+        <button
+          className="bare paletteKey"
+          aria-label="Command palette"
+          onClick={() => showPalette(true)}
+        >
+          <Icon name="search" size={16} /> <span>Ctrl K</span>
+        </button>
         <a href="#privacy" className="local">
           <Icon name="privacy" size={16} />
-          Local Only
+          {build.edition === 'Offline'
+            ? 'Offline Edition'
+            : __ENRICHMENT__
+              ? 'Online opt-in'
+              : 'Local Only'}
         </a>
         <a href="#settings" className="bare" aria-label="Application settings">
           <Icon name="settings" size={19} />
         </a>
-        <button
-          className="clear"
-          onClick={() => {
-            controller.cancel()
-            clear()
-          }}
-          aria-label="Clear Session"
-        >
+        <button className="clear" onClick={clearAll} aria-label="Clear Session">
           <Icon name="clear" size={16} />
           <span>Clear Session</span>
         </button>
@@ -306,15 +607,15 @@ function Session({ clear }: { clear: () => void }) {
               >
                 <Icon name={id} />
                 <span>{titles[id]}</span>
-                {data && ['strings', 'ioc', 'notebook', 'findings'].includes(id) && (
+                {(id === 'notebook' || (data && ['strings', 'ioc', 'findings'].includes(id))) && (
                   <small>
                     {id === 'strings'
-                      ? data.strings.rows.length
+                      ? data!.strings.rows.length
                       : id === 'ioc'
-                        ? data.strings.indicators.length
+                        ? data!.strings.indicators.length
                         : id === 'findings'
                           ? observations.length
-                          : bookmarks.length}
+                          : s.c.evidence.length}
                   </small>
                 )}
               </a>
@@ -334,6 +635,9 @@ function Session({ clear }: { clear: () => void }) {
         <span>{group}</span>
         <Icon name="right" size={13} />
         <strong>{titles[page]}</strong>
+        <a href="#case" className={'caseContext' + (s.active ? ' managed' : '')} title={s.c.id}>
+          {s.active ? (s.c.title || 'Untitled') + ' · ' + s.c.status : 'Quick inspection'}
+        </a>
         <div className="spacer" />
         {file && (
           <button onClick={choose}>
@@ -360,6 +664,19 @@ function Session({ clear }: { clear: () => void }) {
             </button>
           </div>
         )}
+        {comparing && (
+          <div className="processing panel" role="status">
+            {comparing}
+            <button
+              onClick={() => {
+                clearPair()
+                notice('Comparison cancelled.')
+              }}
+            >
+              Cancel comparison
+            </button>
+          </div>
+        )}
         {busy && (
           <div className="processing panel" role="status">
             <strong>{busy.label}</strong>
@@ -376,7 +693,19 @@ function Session({ clear }: { clear: () => void }) {
             </button>
           </div>
         )}
-        <div className={w || group === 'Resources' || group === 'System' ? 'content' : 'entry'}>
+        <div
+          key={epoch}
+          className={
+            w ||
+            group === 'Casework' ||
+            page === 'url' ||
+            page === 'decoder' ||
+            group === 'Resources' ||
+            group === 'System'
+              ? 'content'
+              : 'entry'
+          }
+        >
           {view()}
         </div>
       </main>
@@ -395,12 +724,16 @@ function Session({ clear }: { clear: () => void }) {
         <div className="spacer" />
         <span>
           <Icon name="cpu" size={15} />
-          {busy ? 1 : 0} workers
+          {workers} workers
         </span>
         <span>External AI off</span>
         <span className="green">
           <Icon name="lock" size={14} />
-          Local Only
+          {build.edition === 'Offline'
+            ? 'Offline Edition'
+            : __ENRICHMENT__
+              ? 'Online opt-in'
+              : 'Local Only'}
         </span>
       </footer>
       {dragging && <div className="drop">Drop one file to inspect locally</div>}

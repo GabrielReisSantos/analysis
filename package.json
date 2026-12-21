@@ -1,7 +1,7 @@
 {
   "name": "binary-analysis-studio",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.3",
   "type": "module",
   "license": "MIT",
   "author": "Gabriel Reis Santos",
@@ -18,8 +18,19 @@
     "test:unit": "vitest run tests/unit",
     "test:e2e": "playwright test tests/e2e",
     "test:privacy": "playwright test tests/privacy",
-    "test:performance": "playwright test tests/performance --workers=1",
-    "verify": "npm run lint && npm run test:unit && npm run build && npm run test:e2e && npm run test:privacy"
+    "test:performance": "playwright test tests/performance --workers=1 && node scripts/timing.mjs dist test-results/web-timing.json",
+    "verify": "npm run lint && npm run test:unit && npm run build && npm run test:e2e && npm run test:privacy && npm run test:security",
+    "build:enrichment": "tsc --noEmit && vite build --mode enrichment",
+    "test:enrichment": "npm run build:enrichment && playwright test --config playwright.enrichment.config.ts",
+    "build:offline": "tsc --noEmit && vite build --mode offline",
+    "package:offline": "npm run build:offline && python3 -B scripts/release.py package",
+    "generate:sbom": "python3 -B scripts/release.py sbom",
+    "verify:offline": "python3 -B scripts/release.py verify",
+    "test:offline": "python3 -B scripts/release.py test",
+    "test:security": "playwright test tests/security",
+    "test:reproducibility": "python3 -B scripts/release.py repeat",
+    "verify:release": "npm run verify && npm run test:enrichment && npm run test:performance && npm run package:offline && npm run verify:offline && npm run test:offline && npm run test:reproducibility",
+    "verify:production": "python3 -B scripts/release.py production"
   },
   "dependencies": {
     "react": "19.3.1",

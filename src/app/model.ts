@@ -1,12 +1,19 @@
 import type { Span } from '../engines/binary'
 import type { Analysis, Job } from '../workers/protocol'
 export const groups = [
-  ['Workspace', 'overview', 'file', 'findings', 'notebook'],
-  ['Analysis', 'strings', 'hex', 'entropy', 'structure', 'ioc'],
+  ['Workspace', 'overview', 'file', 'findings'],
+  ['Casework', 'case', 'notebook', 'comparison', 'timeline', 'reports'],
+  ['Analysis', 'strings', 'hex', 'entropy', 'structure', 'ioc', 'url', 'decoder'],
   ['Resources', 'learning', 'docs'],
   ['System', 'privacy', 'settings', 'about'],
 ] as const
 export const titles = {
+  case: 'Investigation',
+  comparison: 'Comparison',
+  timeline: 'Timeline',
+  reports: 'Reports',
+  url: 'URL Intelligence',
+  decoder: 'Decoder',
   overview: 'Overview',
   file: 'File Information',
   findings: 'Findings',
@@ -18,7 +25,7 @@ export const titles = {
   ioc: 'IOC Explorer',
   learning: 'Learning Lab',
   docs: 'Documentation',
-  privacy: 'Privacy Dashboard',
+  privacy: 'Security and Privacy',
   settings: 'Settings',
   about: 'About',
 }
@@ -27,7 +34,7 @@ export function current(): Page {
   const key = location.hash.slice(1)
   return Object.hasOwn(titles, key) ? (key as Page) : 'overview'
 }
-export type Bookmark = Span & { label: string; note: string }
+export type Bookmark = import('../engines/case').Evidence
 export type Workspace = {
   file: File
   data: Analysis
@@ -39,8 +46,11 @@ export type Workspace = {
   jump: (s: Span) => void
   run: (job: Job) => void
   bookmarks: Bookmark[]
+  bookmark: (span: Span) => Bookmark | undefined
   save: (s: Span, label: string, note?: string) => void
-  remove: (s: Span) => void
+  inspectUrl: (s: Span, value: string) => void
+  decode: (s: Span, value?: string) => void
+  review: (id: string) => void
   learning: boolean
   notice: (msg: string) => void
 }

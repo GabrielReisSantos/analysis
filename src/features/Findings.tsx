@@ -1,15 +1,22 @@
+import { candidate } from '../engines/url'
 import { useState } from 'react'
 import { levels, report, type Finding } from '../engines/findings'
-import { overlaps, same, type Workspace } from '../app/model'
+import { overlaps, type Workspace } from '../app/model'
 import { limits } from '../security/policy'
 import { download, Pager, Save } from '../components/common'
 import { EvidenceLinks } from '../components/EvidenceLinks'
 
 function Observation({ w, f }: { w: Workspace; f: Finding }) {
   const s = f.source
-  const bookmark = s && w.bookmarks.find((b) => same(b, s))
+  const url = s && f.ruleId === 'BAS-006' ? candidate(f.evidence.split(' · ')[1] ?? '') : ''
+  const bookmark = s && w.bookmark(s)
   return (
-    <details className="finding">
+    <details
+      className="finding"
+      onToggle={(e) => {
+        if (e.currentTarget.open) w.review(f.ruleId)
+      }}
+    >
       <summary>
         <span className={'level ' + f.severity}>{f.severity}</span>
         <strong>{f.title}</strong>
@@ -39,6 +46,7 @@ function Observation({ w, f }: { w: Workspace; f: Finding }) {
           <span>
             {f.ruleId} v{f.ruleVersion}
           </span>
+          {s && url && <button onClick={() => w.inspectUrl(s, url)}>Inspect URL</button>}
           {s && <Save w={w} span={s} label={f.ruleId + ' · ' + f.title} />}
         </div>
         {bookmark && (

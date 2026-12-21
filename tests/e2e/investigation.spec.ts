@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from '../browser'
 import { peFixture, elfFixture } from '../fixtures/formats'
 import { createHash } from 'node:crypto'
 
@@ -72,6 +72,10 @@ for (const width of [390, 1440]) {
     const download = page.waitForEvent('download')
     await page.getByText('Export notebook JSON').click()
     expect((await download).suggestedFilename()).toBe('bookmarks.json')
+    page.once('dialog', async (d) => {
+      expect(d.message()).toContain('Unsaved investigation work')
+      await d.accept()
+    })
     await page.getByLabel('Clear Session').click()
     await expect(page.getByText('Try Sample')).toBeVisible()
     await open(page, elfFixture(false, false), 'sample.elf')

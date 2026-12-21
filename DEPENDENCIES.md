@@ -20,3 +20,13 @@ The lock review identified an installation hook for optional macOS fsevents 2.3.
 Before updates, review package ownership, upstream releases and advisories, license and scripts, optional binaries, lockfile changes and the native alternative. Run a clean installation, npm audit and the entire verification suite. An audit without known advisories cannot establish supply-chain integrity.
 
 Workflow pins were resolved from official actions repositories and their action manifests checked for inputs and runtime. checkout v7.0.1 and setup-node v7.2.0 use Node 24. upload-pages-artifact v5.0.1 pins its nested artifact action. deploy-pages v5.0.1 is restricted to the deployment job. No independent audit of bundled action code was performed.
+
+The 0.4 review kept the same direct dependencies and resolved package graph. Native Web Crypto, TextEncoder, TextDecoder, URL component functions, atob/btoa, Blob downloads, JSON, browser print CSS and Playwright cover this milestone. No external diff, schema, document-generation, PDF, telemetry or AI library was introduced. The optional temporary WebKit host files remain outside the application bundle.
+
+## Locked inventory
+
+See the [versioned dependency table](docs/SUPPLY_CHAIN_REVIEW.md). Generate the development and runtime CycloneDX graph with `npm run generate:sbom`. The launcher uses only Python standard-library components.
+
+## Local URL data
+
+The complete [Public Suffix List](https://publicsuffix.org/list/) is bundled from the installed publicsuffix 20260129.1928-1 snapshot. The source in `src/data/public_suffix_list.dat` has SHA-256 `f3604fee29f4a2234547ca068da1e4c6a1c480418f1c418d4b4040633be501b4`. Its [MPL 2.0](src/data/MPL-2.0.txt) applies to that data. The build removes non-rule comments and groups consecutive rules with shared suffixes. A regression check compares every reconstructed rule and the private boundary in order. Original list and license are included in offline notices. No npm dependency or runtime updater was added. Review and pin replacement snapshots manually.

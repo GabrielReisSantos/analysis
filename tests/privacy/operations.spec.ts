@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Page } from '../browser'
 import { permitted, watchPolicy } from './allowed'
 import { createHash } from 'node:crypto'
 import { peFixture, elfFixture } from '../fixtures/formats'
@@ -9,7 +9,7 @@ const sample = Buffer.from(
 )
 async function load(p: Page, bytes: Buffer = sample, name = 'private-marker.bin') {
   await p
-    .locator('[type=file]')
+    .locator('input[aria-label="Open local file"]')
     .setInputFiles({ name, buffer: bytes, mimeType: 'application/octet-stream' })
   await expect(p.locator('main h1')).toHaveText(name)
 }
@@ -155,6 +155,10 @@ test('replacement removes findings and annotations, reload cannot restore the ca
   await p.locator('.finding summary').first().click()
   await p.getByRole('button', { name: 'Bookmark', exact: true }).click()
   await p.getByLabel('Investigation note').fill('volatile note')
+  p.once('dialog', async (d) => {
+    expect(d.message()).toContain('Unsaved investigation work')
+    await d.accept()
+  })
   await load(p, Buffer.from('ordinary prose'), 'second.txt')
   await nav(p, 'findings')
   await expect(p.getByText(/No rules matched/)).toBeVisible()
@@ -212,4 +216,87 @@ test('range-filtered notebook export cannot include hidden notes', async ({ moni
   expect(JSON.parse(raw)).toHaveLength(1)
   expect(raw).toContain('first.example.org')
   expect(raw).not.toMatch(/unrelated-note|second\.example/)
+})
+test('two local analyses, differences, case export and re-import have no outbound requests', async ({
+  monitored: p,
+}) => {
+  await nav(p, 'case')
+  await p.getByText('Create case', { exact: true }).click()
+  await p.getByLabel('Case title').fill('Volatile research')
+  await load(p)
+  await nav(p, 'comparison')
+  await p
+    .locator('input[aria-label="Choose File B"]')
+    .setInputFiles({ name: 'second.bin', mimeType: 'application/octet-stream', buffer: peFixture() })
+  await expect(p.locator('.aligned')).toBeVisible()
+  await p.getByText('Bookmark difference').click()
+  await nav(p, 'case')
+  const event = p.waitForEvent('download')
+  await p.getByText('Review case export').click()
+  await p.getByText('Export case', { exact: true }).click()
+  const file = await (await event).path()
+  p.once('dialog', (d) => d.accept())
+  await p.locator('input[aria-label="Import case"]').setInputFiles(file)
+  await expect(p.getByText(/Imported statements are untrusted/)).toBeVisible()
+  await expect(p.locator('.ref')).toHaveCount(2)
+  await p.reload()
+  await expect(p.getByLabel('Case title')).toHaveValue('Untitled investigation')
+  await expect(p.locator('.ref')).toHaveCount(0)
+})
+test('untrusted decoder output and standalone HTML are inert and local', async ({ monitored: p }) => {
+  const markup = '<img src="https://blocked.example.test/"><script>document.title="changed"</script>'
+  await nav(p, 'decoder')
+  await p.getByLabel('Decoder input').fill(Buffer.from(markup).toString('base64'))
+  await p.getByText('Transform', { exact: true }).click()
+  await expect(p.getByLabel('Decoder output')).toHaveValue(markup)
+  await p.getByText('Bookmark output').click()
+  await nav(p, 'reports')
+  await p.getByLabel('Include in report').check()
+  await p.getByRole('combobox', { name: 'Format' }).selectOption('HTML')
+  await p.getByText('Preview report').click()
+  await expect(p.locator('.paper')).toContainText(markup)
+  const save = p.waitForEvent('download')
+  await p.getByLabel('I reviewed the preview').check()
+  await p.getByText('Download HTML').click()
+  const stream = await (await save).createReadStream()
+  let raw = ''
+  for await (const part of stream) raw += part
+  // A standalone report has its own document policy. Exercise it in a fresh
+  // page under the same monitored browser context, outside the app document.
+  const standalone = await p.context().newPage()
+  const errors: string[] = []
+  standalone.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  await standalone.setContent(raw)
+  const parsed = await standalone.evaluate(() => {
+    const html = document
+    return {
+      interactive: html.querySelectorAll('script,img,link,iframe,a,object,form,embed,svg').length,
+      body: html.body.textContent,
+      csp: html.querySelector('meta[http-equiv]')?.getAttribute('content'),
+    }
+  })
+  await standalone.close()
+  expect(errors).toEqual([])
+  expect(parsed.interactive).toBe(0)
+  expect(parsed.body).toContain(markup)
+  expect(parsed.csp).toContain("default-src 'none'")
+  p.once('dialog', (d) => d.accept())
+  await p.getByLabel('Clear Session', { exact: true }).click()
+  await nav(p, 'decoder')
+  await expect(p.getByLabel('Decoder input')).toHaveValue('')
+  await expect(p.locator('main')).toContainText('No transformations yet')
+})
+test('report preview withholds credential-like values and excludes unrelated notes', async ({
+  monitored: p,
+}) => {
+  await nav(p, 'case')
+  await p.getByLabel('Case title').fill('password=synthetic-secret')
+  await p.getByLabel('Analyst notes').fill('unrelated-note')
+  await nav(p, 'reports')
+  await p.getByText('Preview report').click()
+  await expect(p.locator('.paper')).toContainText('Sensitive field withheld')
+  await expect(p.locator('main')).not.toContainText('synthetic-secret')
+  await expect(p.locator('main')).not.toContainText('unrelated-note')
 })
