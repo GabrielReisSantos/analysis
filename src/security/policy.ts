@@ -1,5 +1,9 @@
 export const limits = Object.freeze({
   headers: 256,
+  symbols: 4096,
+  diagnostics: 64,
+  symbolName: 256,
+  findings: 512,
   sectionName: 128,
   file: 32 * 1024 ** 2,
   timeout: 60_000,

@@ -1,30 +1,28 @@
+import { permitted, watchPolicy } from './allowed'
 import { test, expect } from '@playwright/test'
 
 test('production is local only, with inert evidence and no case persistence', async ({
   page,
   context,
   baseURL,
+  browserName,
 }) => {
-  const requests: string[] = [],
+  const requests: boolean[] = [],
     errors: string[] = []
-  context.on('request', (r) => requests.push([r.method(), r.resourceType(), r.url()].join(' ')))
+  context.on('request', (r) => requests.push(permitted(r, baseURL, browserName)))
   page.on('pageerror', (err) => errors.push(err.message))
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
-  })
+  const verifyPolicy = await watchPolicy(page, browserName)
   await page.goto('/')
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
     'content',
     /connect-src 'none'/,
   )
   const payload = '<img src="https://example.test/no" onerror="alert(1)"> https://example.test/no'
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: '<script>case</script>.bin',
-      mimeType: 'text/html',
-      buffer: Buffer.from(payload),
-    })
+  await page.locator('input[type=file]').setInputFiles({
+    name: '<script>case</script>.bin',
+    mimeType: 'text/html',
+    buffer: Buffer.from(payload),
+  })
   await expect(page.getByText('Entropy distribution')).toBeVisible()
   await page.locator('nav a[href="#strings"]').click()
   await expect(page.locator('tbody')).toContainText(payload)
@@ -47,14 +45,8 @@ test('production is local only, with inert evidence and no case persistence', as
   ).toEqual([0, 0, 0, ''])
   expect(await context.cookies()).toHaveLength(0)
   expect(requests.length).toBeGreaterThan(1)
-  for (const request of requests) {
-    const [method, type, url] = request.split(' ')
-    expect(method).toBe('GET')
-    expect(new URL(url).origin).toBe(baseURL)
-    expect(new URL(url).search).toBe('')
-    expect(['document', 'script', 'stylesheet', 'image', 'other']).toContain(type)
-    expect(new URL(url).pathname).toMatch(/^\/(?:assets\/[\w.-]+\.(?:css|js)|mark\.svg)?$/)
-  }
+  expect(requests.every(Boolean)).toBe(true)
+  await verifyPolicy()
   expect(errors).toEqual([])
 })
 test('clear cancels work, removes settings and prevents late results', async ({ page }) => {

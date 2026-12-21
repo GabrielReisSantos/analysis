@@ -1,11 +1,15 @@
 import { limits, checkSize } from '../security/policy'
+export async function digest(bytes: Uint8Array<ArrayBuffer>, alg = 'SHA-256') {
+  checkSize(bytes.length)
+  const raw = await crypto.subtle.digest(alg, bytes)
+  return Array.from(new Uint8Array(raw), (n) => n.toString(16).padStart(2, '0')).join('')
+}
 export async function hashes(bytes: Uint8Array<ArrayBuffer>) {
   checkSize(bytes.length)
   if (!globalThis.crypto?.subtle) throw new Error('Web Crypto requires HTTPS or localhost.')
   const result: Record<string, string> = {}
   for (const alg of ['SHA-256', 'SHA-384', 'SHA-512']) {
-    const digest = await crypto.subtle.digest(alg, bytes)
-    result[alg] = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('')
+    result[alg] = await digest(bytes, alg)
   }
   return result
 }

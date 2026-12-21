@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Workspace } from '../app/model'
 import { hex } from '../engines/binary'
 import { limits } from '../security/policy'
+import { EvidenceLinks } from '../components/EvidenceLinks'
 import { Save } from '../components/common'
 
 export function Chart({ w, direct = false }: { w: Workspace; direct?: boolean }) {
@@ -9,6 +10,7 @@ export function Chart({ w, direct = false }: { w: Workspace; direct?: boolean })
   const [hover, setHover] = useState<number>()
   const selected = Math.min(blocks.length - 1, Math.floor(w.selected.offset / blockSize))
   const current = hover !== undefined && hover < blocks.length ? hover : selected
+  const peaks = useRef(new Uint32Array(0))
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const el = canvas.current
@@ -22,11 +24,17 @@ export function Chart({ w, direct = false }: { w: Workspace; direct?: boolean })
       for (let i = 0; i < 5; i++) c.fillRect(0, ((height - 1) * i) / 4, width, 1)
       // Keep narrow peaks visible even when multiple blocks share a pixel.
       const columns = Math.min(width, blocks.length)
+      const indices = (peaks.current = new Uint32Array(columns))
       for (let x = 0; x < columns; x++) {
         const lo = Math.floor((x * blocks.length) / columns),
           hi = Math.floor(((x + 1) * blocks.length) / columns)
         let max = 0
-        for (let j = lo; j < hi; j++) max = Math.max(max, blocks[j])
+        indices[x] = lo
+        for (let j = lo; j < hi; j++)
+          if (blocks[j] > max) {
+            max = blocks[j]
+            indices[x] = j
+          }
         const y = height * (1 - max / 8)
         c.fillStyle = lo <= current && hi > current ? '#32c7fc' : '#14729c'
         c.fillRect((x * width) / columns, y, width / columns + 0.5, height - y)
@@ -53,10 +61,9 @@ export function Chart({ w, direct = false }: { w: Workspace; direct?: boolean })
   }
   function at(x: number) {
     const rect = canvas.current!.getBoundingClientRect()
-    return Math.max(
-      0,
-      Math.min(blocks.length - 1, Math.floor(((x - rect.left) * blocks.length) / rect.width)),
-    )
+    const n = peaks.current.length
+    const column = Math.max(0, Math.min(n - 1, Math.floor(((x - rect.left) * n) / rect.width)))
+    return peaks.current[column] ?? 0
   }
   const range = span(current)
   return (
@@ -101,6 +108,7 @@ export function Chart({ w, direct = false }: { w: Workspace; direct?: boolean })
         <button onClick={() => w.jump(span(selected))}>Open block in Hex</button>
         <Save w={w} span={span(selected)} label={'Entropy block ' + (selected + 1)} />
       </div>
+      {!direct && <EvidenceLinks w={w} span={span(selected)} />}
     </>
   )
 }

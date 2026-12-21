@@ -1,10 +1,12 @@
 import { StructureView } from '../features/StructureView'
-import { useEffect, useRef, useState } from 'react'
+import { findings } from '../engines/findings'
+import { Findings } from '../features/Findings'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import { Controller } from '../workers/controller'
 import type { Analysis, Job } from '../workers/protocol'
 import { checkSize, limits } from '../security/policy'
 import { hex, human, Reader, type Span } from '../engines/binary'
-import { groups, titles, current, same, type Bookmark, type Workspace } from './model'
+import { groups, titles, current, same, type Page, type Bookmark, type Workspace } from './model'
 import { sample } from './sample'
 import { Icon } from '../components/Icon'
 import { Welcome, Resources } from '../features/Welcome'
@@ -40,12 +42,31 @@ function Session({ clear }: { clear: () => void }) {
   const [message, notice] = useState(''),
     [elapsed, time] = useState(0)
   const [selected, select] = useState<Span>({ offset: 0, size: 0 })
+  const pending = useRef<{ to: Page; span: Span } | undefined>(undefined)
+  const [related, relate] = useState<Span>()
+  const observations = useMemo(
+    () =>
+      data && file
+        ? findings({
+            size: file.size,
+            mime: file.type,
+            date: data.date,
+            identity: data.identity,
+            global: data.distribution.global,
+            structure: data.structure,
+            strings: data.strings,
+          })
+        : [],
+    [data, file],
+  )
   const [bookmarks, update] = useState<Bookmark[]>([])
   const [since] = useState(Date.now)
   const input = useRef<HTMLInputElement>(null),
     main = useRef<HTMLElement>(null)
   useEffect(() => {
     function change() {
+      relate(pending.current?.to === current() ? pending.current.span : undefined)
+      pending.current = undefined
       navigate(current())
       drawer(false)
       notice('')
@@ -65,7 +86,7 @@ function Session({ clear }: { clear: () => void }) {
   }, [controller])
   function jump(span: Span) {
     if (data && span.size > 0 && new Reader(data.bytes).has(span.offset, span.size)) {
-      select(span)
+      select({ offset: span.offset, size: span.size })
       location.hash = 'hex'
     }
   }
@@ -74,33 +95,38 @@ function Session({ clear }: { clear: () => void }) {
     const start = performance.now()
     notice('')
     progress({ label: 'Starting worker', progress: 0 })
-    controller.start(source, job, (r) => {
-      if (r.kind === 'progress') {
-        progress(r)
-        return
-      }
-      progress(undefined)
-      switch (r.kind) {
-        case 'error':
-          notice(r.message)
-          if (job.kind === 'analyze') setFile(undefined)
-          break
-        case 'analysis':
-          setData(r.data)
-          time(Math.round(performance.now() - start))
-          select({ offset: 0, size: source.size ? 1 : 0 })
-          break
-        case 'strings':
-          setData((d) => d && { ...d, strings: r.data, minimum: r.minimum })
-          break
-        case 'distribution':
-          setData((d) => d && { ...d, distribution: r.data })
-          break
-        case 'match':
-          if (r.offset < 0) notice('No matching bytes.')
-          else select({ offset: r.offset, size: r.size })
-      }
-    })
+    controller.start(
+      source,
+      job,
+      (r) => {
+        if (r.kind === 'progress') {
+          progress(r)
+          return
+        }
+        progress(undefined)
+        switch (r.kind) {
+          case 'error':
+            notice(r.message)
+            if (job.kind === 'analyze') setFile(undefined)
+            break
+          case 'analysis':
+            setData(r.data)
+            time(Math.round(performance.now() - start))
+            select({ offset: 0, size: source.size ? 1 : 0 })
+            break
+          case 'strings':
+            setData((d) => d && { ...d, strings: r.data, minimum: r.minimum })
+            break
+          case 'distribution':
+            setData((d) => d && { ...d, distribution: r.data })
+            break
+          case 'match':
+            if (r.offset < 0) notice('No matching bytes.')
+            else select({ offset: r.offset, size: r.size })
+        }
+      },
+      job.kind === 'analyze' ? undefined : data?.digests['SHA-256'],
+    )
   }
   function open(f: File) {
     try {
@@ -110,6 +136,8 @@ function Session({ clear }: { clear: () => void }) {
       return
     }
     controller.cancel()
+    relate(undefined)
+    pending.current = undefined
     setFile(f)
     setData(undefined)
     update([])
@@ -128,6 +156,14 @@ function Session({ clear }: { clear: () => void }) {
           file,
           data,
           selected,
+          findings: observations,
+          related,
+          follow: (to, span) => {
+            const range = { offset: span.offset, size: span.size }
+            select(range)
+            pending.current = { to, span: range }
+            location.hash = to
+          },
           select,
           jump,
           run,
@@ -165,6 +201,8 @@ function Session({ clear }: { clear: () => void }) {
         return <Overview w={w} />
       case 'file':
         return <FileInfo w={w} />
+      case 'findings':
+        return <Findings w={w} version={version} />
       case 'notebook':
         return <Notebook w={w} />
       case 'strings':
@@ -268,13 +306,15 @@ function Session({ clear }: { clear: () => void }) {
               >
                 <Icon name={id} />
                 <span>{titles[id]}</span>
-                {data && ['strings', 'ioc', 'notebook'].includes(id) && (
+                {data && ['strings', 'ioc', 'notebook', 'findings'].includes(id) && (
                   <small>
                     {id === 'strings'
                       ? data.strings.rows.length
                       : id === 'ioc'
                         ? data.strings.indicators.length
-                        : bookmarks.length}
+                        : id === 'findings'
+                          ? observations.length
+                          : bookmarks.length}
                   </small>
                 )}
               </a>

@@ -2,12 +2,12 @@ import { structure } from '../engines/structure'
 import type { Reply, Request } from './protocol'
 import { checkSize } from '../security/policy'
 import { identify } from '../engines/identification'
-import { hashes, entropy } from '../engines/metrics'
+import { hashes, entropy, digest } from '../engines/metrics'
 import { extract } from '../engines/strings'
 import { search } from '../engines/search'
 
 const send = (reply: Reply, transfer: Transferable[] = []) => postMessage(reply, { transfer })
-self.onmessage = async ({ data: { id, file, job } }: MessageEvent<Request>) => {
+self.onmessage = async ({ data: { id, file, job, expected } }: MessageEvent<Request>) => {
   const progress = (progress: number, label: string) => send({ id, kind: 'progress', label, progress })
   try {
     checkSize(file.size)
@@ -15,6 +15,13 @@ self.onmessage = async ({ data: { id, file, job } }: MessageEvent<Request>) => {
     const bytes = new Uint8Array(await file.arrayBuffer())
     checkSize(bytes.length)
     if (bytes.length !== file.size) throw new Error()
+    if (job.kind !== 'analyze' && (!expected || (await digest(bytes)) !== expected)) {
+      return send({
+        id,
+        kind: 'error',
+        message: 'The source changed. Reopen the file to start a new analysis.',
+      })
+    }
     if (job.kind === 'search') {
       progress(35, 'Searching bytes')
       return send({

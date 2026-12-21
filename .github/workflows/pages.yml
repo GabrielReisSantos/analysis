@@ -26,7 +26,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=moderate
-      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright install --with-deps chromium firefox webkit
       - run: npm run verify
       - run: test "$(cat dist/CNAME)" = analysis.gabrielreissantos.com
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

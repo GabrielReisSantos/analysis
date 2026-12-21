@@ -4,6 +4,7 @@ import { pattern } from '../engines/search'
 import type { Workspace } from '../app/model'
 import { limits } from '../security/policy'
 import { Copy, Pager, Save } from '../components/common'
+import { EvidenceLinks } from '../components/EvidenceLinks'
 import { Icon } from '../components/Icon'
 
 export function Hex({ w }: { w: Workspace }) {
@@ -257,6 +258,7 @@ export function Hex({ w }: { w: Workspace }) {
                 <small>Copy up to 64 KiB.</small>
               )}
             </div>
+            <EvidenceLinks w={w} span={selected} />
           </aside>
         )}
       </div>

@@ -62,6 +62,8 @@ export function indicators() {
     for (const m of row.value.matchAll(
       /(?:https?|ftp):\/\/[^\s,;"\x27<>(){}|]+|[^\s,;"'<>()=[\]{}|]+/giu,
     )) {
+      if (row.truncated && m.index + m[0].length === row.value.length) continue
+      let start = m.index
       let end = m[0].length
       while (end && '.!?'.includes(m[0][end - 1])) end--
       let value = m[0].slice(0, end)
@@ -69,6 +71,7 @@ export function indicators() {
       if (!kind && value.includes(':')) {
         const rhs = value.slice(value.indexOf(':') + 1)
         if (category(rhs)) {
+          start += value.indexOf(':') + 1
           value = rhs
           kind = category(value)
         } else if (/:\d+$/.test(value)) {
@@ -89,7 +92,6 @@ export function indicators() {
         partial = true
         continue
       }
-      const start = m.index + m[0].indexOf(value)
       found.set(key, {
         value,
         category: kind,

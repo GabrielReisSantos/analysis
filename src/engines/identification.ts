@@ -110,24 +110,30 @@ export function identify(bytes: Uint8Array, name: string) {
   if (magic('Rar!\x1a\x07\0') || magic('Rar!\x1a\x07\x01\0')) return result('RAR', 'rar')
   if (magic('7z\xbc\xaf\x27\x1c')) return result('7z', '7z')
   try {
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    const decoder = new TextDecoder('utf-8', { fatal: true })
     if (n <= limits.json) {
+      const text = decoder.decode(bytes)
       try {
         JSON.parse(text)
         return result('JSON', 'json map', 'Parsed')
       } catch {
         /* Continue as text. */
       }
+      if (/[^\P{Cc}\t\n\r]/u.test(text)) return unknown()
+    } else {
+      for (let i = 0; i < n; i += 65536) {
+        const part = decoder.decode(bytes.subarray(i, i + 65536), { stream: i + 65536 < n })
+        if (/[^\P{Cc}\t\n\r]/u.test(part)) return unknown()
+      }
     }
-    if (!/[^\P{Cc}\t\n\r]/u.test(text))
-      return result(
-        'Plain text',
-        '',
-        'Heuristic',
-        'N/A',
-        'N/A',
-        n > limits.json ? 'JSON validation limited to 1 MiB' : '',
-      )
+    return result(
+      'Plain text',
+      '',
+      'Heuristic',
+      'N/A',
+      'N/A',
+      n > limits.json ? 'JSON validation limited to 1 MiB' : '',
+    )
   } catch {
     /* Non-UTF-8 input */
   }

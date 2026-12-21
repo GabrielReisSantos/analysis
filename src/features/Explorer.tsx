@@ -3,7 +3,8 @@ import { defang, type Evidence, type Indicator } from '../engines/indicators'
 import { hex } from '../engines/binary'
 import { limits } from '../security/policy'
 import { Copy, Save, Pager, download } from '../components/common'
-import { same, type Workspace } from '../app/model'
+import { EvidenceLinks } from '../components/EvidenceLinks'
+import { overlaps, same, type Workspace } from '../app/model'
 import { Icon } from '../components/Icon'
 
 type Row = Evidence & Partial<Pick<Indicator, 'context' | 'count'>>
@@ -12,6 +13,7 @@ const id = (r: Row) => r.encoding + ':' + r.offset
 export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
   const { strings, minimum } = w.data
   const source: Row[] = ioc ? strings.indicators : strings.rows
+  const [related, relate] = useState(w.related)
   const [query, search] = useState(''),
     [category, filter] = useState(''),
     [encoding, encode] = useState('')
@@ -29,6 +31,7 @@ export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
     const term = sensitive ? query : query.toLowerCase()
     let result = source.filter(
       (r) =>
+        (!related || overlaps(r, related)) &&
         (!encoding || r.encoding === encoding) &&
         (!category || r.category === category) &&
         (sensitive ? r.value : r.value.toLowerCase()).includes(term),
@@ -48,7 +51,7 @@ export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
         y = b[sort] ?? 0
       return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1)
     })
-  }, [source, query, encoding, category, group, sensitive, sort, desc])
+  }, [source, related, query, encoding, category, group, sensitive, sort, desc])
   const active = Math.min(page, Math.max(0, Math.ceil(rows.length / limits.page) - 1))
   const visible = rows.slice(active * limits.page, (active + 1) * limits.page)
   const selected = source.filter((r) => selection.has(id(r)))
@@ -83,6 +86,7 @@ export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
         </p>
       )}
       <div className="tools" onChange={() => set(0)}>
+        {related && <button onClick={() => relate(undefined)}>Show all ranges</button>}
         <input
           type="search"
           aria-label="Search results"
@@ -206,6 +210,7 @@ export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
             {ioc && <Copy value={defang(current.value)} label="Copy defanged" />}
             <Save w={w} span={current} label={val(current.value)} />
           </div>
+          <EvidenceLinks w={w} span={current} />
           {mark && (
             <textarea
               placeholder="Analyst note"

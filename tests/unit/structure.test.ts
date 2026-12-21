@@ -32,7 +32,11 @@ it.each([true, false])('reads PE sections and validates file ranges (plus=%s)', 
     entropy: 1,
   })
   expect(s.fields.find((f) => f.label === 'Image base')?.size).toBe(plus ? 8 : 4)
-  expect(structure(a.subarray(0, 390), 'Windows PE').warnings.join('')).toMatch(/Invalid section/)
+  expect(
+    structure(a.subarray(0, 390), 'Windows PE')
+      .warnings.map((w) => w.message)
+      .join(''),
+  ).toMatch(/Invalid section/)
   a[70] = 255
   expect(structure(a, 'Windows PE').sections).toHaveLength(0)
 })
@@ -64,7 +68,11 @@ it.each([true, false])(
       raw: { offset: 300, size: 4 },
     })
     v.setBigUint64(40, 0xfffffffffffffffen, le)
-    expect(structure(a, 'ELF').warnings.join('')).toMatch(/safe offset/)
+    expect(
+      structure(a, 'ELF')
+        .warnings.map((w) => w.message)
+        .join(''),
+    ).toMatch(/safe offset/)
   },
 )
 it('reads ELF32 program headers without trusting declared segment lengths', () => {
@@ -77,7 +85,7 @@ it('reads ELF32 program headers without trusting declared segment lengths', () =
   b[68] = 8
   const result = structure(b, 'ELF')
   expect(result.programs[0]).toMatchObject({ offset: 52, size: 32 })
-  expect(result.warnings[0]).toMatch(/segment/)
+  expect(result.warnings[0].message).toMatch(/segment/)
 })
 it('never returns invalid header ranges on any truncation of the PE fixture', () => {
   const a = pe(true)

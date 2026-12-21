@@ -15,7 +15,7 @@ export class Controller {
     this.worker = undefined
     clearTimeout(this.timer)
   }
-  start(file: File, job: Job, receive: (reply: Reply) => void) {
+  start(file: File, job: Job, receive: (reply: Reply) => void, expected?: string) {
     this.cancel()
     const id = this.generation
     const handle = (reply: Reply) => {
@@ -35,7 +35,7 @@ export class Controller {
         () => handle({ id, kind: 'error', message: 'Analysis timed out. Try a smaller file.' }),
         limits.timeout,
       )
-      worker.postMessage({ id, job, file } satisfies Request)
+      worker.postMessage({ id, job, file, expected } satisfies Request)
     } catch {
       fail()
     }

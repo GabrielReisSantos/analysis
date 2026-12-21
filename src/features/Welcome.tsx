@@ -100,8 +100,8 @@ export function Resources({ page, learning, learn, demo, clear, since, busy, loa
           />
           <p>
             The app loads its own assets, including a worker, from this site. Analysis runs in memory.
-            The production policy blocks network connections. No model downloads, uploads or AI calls
-            are implemented.
+            The production policy blocks document connections. The worker has no network operations. No
+            model downloads, uploads or AI calls are implemented.
           </p>
           <p>
             This panel describes application activity. It cannot monitor extensions, the operating
@@ -124,6 +124,20 @@ export function Resources({ page, learning, learn, demo, clear, since, busy, loa
             PDF, ZIP, GZIP, PNG, GIF, JPEG, WAV, RAR, 7z, JSON and text. File Structure shows selected
             PE and ELF fields, section ranges and permissions. Header matches do not establish validity.
             Compare the raw-byte digest against a trusted expected value.
+          </p>
+          <h2>Interpret findings</h2>
+          <p>
+            Open Findings to compare observed evidence with possible explanations. Filter by severity or
+            category. The JSON report includes matching observations and excludes your notes. Select a
+            linked range to compare overlapping records, then use Show all ranges to return to the full
+            table.
+          </p>
+          <h2>Read executable headers</h2>
+          <p>
+            File Structure selects the PE or ELF inspector from the header. Inspect a field for its raw
+            bytes, meaning and source offset. RVAs are measured from the image base. Virtual addresses
+            need a validated mapping before they can identify file bytes. A certificate directory is not
+            proof of trust.
           </p>
           <h2>Follow evidence</h2>
           <p>

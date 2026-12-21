@@ -5,6 +5,8 @@ const printable = (v: number) =>
   v >= 32 && (v < 127 || v >= 160) && v !== 0xfffe && v !== 0xffff && v !== 0xfeff
 // Consume one scalar and reject overlong encodings, surrogates and incomplete sequences.
 function utf8(a: Uint8Array, i: number) {
+  if (i + 1 >= a.length || (a[i] >= 224 && i + 2 >= a.length) || (a[i] >= 240 && i + 3 >= a.length))
+    return -1
   const c = a[i],
     b = a[i + 1],
     d = a[i + 2],
@@ -26,6 +28,7 @@ export function extract(a: Uint8Array, min = 4) {
     throw new RangeError('Invalid minimum length')
   const rows: Evidence[] = [],
     ioc = indicators()
+  let mayContainWide = false
   let budget = limits.totalCharacters,
     limited = false,
     clipped = false
@@ -69,6 +72,7 @@ export function extract(a: Uint8Array, min = 4) {
     while (i < a.length - (wide ? 1 : 0) && !limited) {
       let c = wide ? word(i) : a[i],
         step = wide ? 2 : 1
+      if (!wide && (c === 0 || c >= 128)) mayContainWide = true
       if (wide && c >= 55296 && c <= 57343) {
         const low = word(i + 2)
         if (c <= 56319 && low >= 56320 && low <= 57343) {
@@ -93,8 +97,11 @@ export function extract(a: Uint8Array, min = 4) {
     if (!limited && length) flush(i)
   }
   run('UTF-8')
-  for (const encoding of ['UTF-16LE', 'UTF-16BE'] as const)
-    for (const align of [0, 1]) run(encoding, align)
+  // A nonzero ASCII-only input cannot contain a BOM, a surrogate or a
+  // UTF-16 word <= 255, so neither order could meet the existing heuristic.
+  if (mayContainWide && !limited)
+    for (const encoding of ['UTF-16LE', 'UTF-16BE'] as const)
+      for (const align of [0, 1]) run(encoding, align)
   rows.sort((a, b) => a.offset - b.offset)
   return { rows, limited, clipped, ...ioc.results() }
 }

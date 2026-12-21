@@ -1,7 +1,7 @@
 import type { Span } from '../engines/binary'
 import type { Analysis, Job } from '../workers/protocol'
 export const groups = [
-  ['Workspace', 'overview', 'file', 'notebook'],
+  ['Workspace', 'overview', 'file', 'findings', 'notebook'],
   ['Analysis', 'strings', 'hex', 'entropy', 'structure', 'ioc'],
   ['Resources', 'learning', 'docs'],
   ['System', 'privacy', 'settings', 'about'],
@@ -9,6 +9,7 @@ export const groups = [
 export const titles = {
   overview: 'Overview',
   file: 'File Information',
+  findings: 'Findings',
   notebook: 'Notebook',
   strings: 'Strings',
   hex: 'Hex Explorer',
@@ -30,6 +31,9 @@ export type Bookmark = Span & { label: string; note: string }
 export type Workspace = {
   file: File
   data: Analysis
+  findings: import('../engines/findings').Finding[]
+  related?: Span
+  follow: (to: Page, span: Span) => void
   selected: Span
   select: (s: Span) => void
   jump: (s: Span) => void
@@ -41,3 +45,5 @@ export type Workspace = {
   notice: (msg: string) => void
 }
 export const same = (a: Span, b: Span) => a.offset === b.offset && a.size === b.size
+export const overlaps = (a: Span, b: Span) =>
+  a.size > 0 && b.size > 0 && a.offset < b.offset + b.size && b.offset < a.offset + a.size

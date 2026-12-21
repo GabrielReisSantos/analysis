@@ -4,6 +4,8 @@ import type { Workspace } from '../app/model'
 import { Copy, Details, Save, download } from '../components/common'
 import { Icon } from '../components/Icon'
 import { limits } from '../security/policy'
+import { EvidenceLinks } from '../components/EvidenceLinks'
+import { overlaps } from '../app/model'
 import { Chart } from './Entropy'
 export function Overview({ w }: { w: Workspace }) {
   const { file, data, learning } = w,
@@ -24,6 +26,17 @@ export function Overview({ w }: { w: Workspace }) {
           before relying on the filename.
         </p>
       )}
+      <div className="tools case-links">
+        <a href="#findings">{w.findings.length} findings →</a>
+        <a href="#structure">
+          {identity.format === 'ELF'
+            ? 'ELF Inspector'
+            : identity.format === 'Windows PE'
+              ? 'PE Inspector'
+              : 'File Structure'}{' '}
+          →
+        </a>
+      </div>
       <div className="metrics">
         {(
           [
@@ -151,6 +164,8 @@ export function FileInfo({ w }: { w: Workspace }) {
   )
 }
 export function Notebook({ w }: { w: Workspace }) {
+  const [related, relate] = useState(w.related)
+  const shown = w.bookmarks.filter((b) => !related || overlaps(b, related))
   return (
     <>
       <h1>Notebook</h1>
@@ -158,12 +173,22 @@ export function Notebook({ w }: { w: Workspace }) {
         Saved in memory until you clear the session or open another file. Exports may contain sensitive
         evidence.
       </p>
-      {!w.bookmarks.length ? (
+      {!shown.length ? (
         <p>Bookmark a string, indicator or byte range to add a note.</p>
       ) : (
-        <button onClick={() => download(w.bookmarks, 'bookmarks')}>Export notebook JSON</button>
+        <button
+          onClick={() =>
+            download(
+              shown.map(({ offset, size, label, note }) => ({ offset, size, label, note })),
+              'bookmarks',
+            )
+          }
+        >
+          {related ? 'Export matching bookmarks JSON' : 'Export notebook JSON'}
+        </button>
       )}
-      {w.bookmarks.map((b) => (
+      {related && <button onClick={() => relate(undefined)}>Show all ranges</button>}
+      {shown.map((b) => (
         <div className="panel" key={b.offset + '-' + b.size}>
           <div className="tools">
             <button onClick={() => w.jump(b)}>
@@ -172,6 +197,7 @@ export function Notebook({ w }: { w: Workspace }) {
             <button onClick={() => w.remove(b)}>Remove</button>
           </div>
           <code>{b.label}</code>
+          <EvidenceLinks w={w} span={b} />
           <textarea
             aria-label="Analyst note"
             placeholder="Analyst note"

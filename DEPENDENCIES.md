@@ -15,7 +15,7 @@ On 2026-12-21 the implementation review checked the official npm registry for re
 | vitest | vitest-dev/vitest | MIT | Deterministic unit tests and fake worker timers |
 | @playwright/test | microsoft/playwright | Apache-2.0 | Browser integration, privacy and measurements. 1.64.1 matches local Chromium revision 1248 |
 
-The lock review identified an installation hook for optional macOS fsevents 2.3.3 only. It remains disabled. No direct package required an install hook. Playwright browser installation is a separate explicit development operation. Chromium tested the actual application rendering without needing an additional DOM emulator or component testing package.
+The lock review identified an installation hook for optional macOS fsevents 2.3.3 only. It remains disabled. No direct package required an install hook. Playwright browser installation is a separate explicit development operation. The 0.3 review retained the same package graph. Chromium, Firefox and WebKit run the production bundle. The Linux WebKit launcher and host libraries used for the local test are development environment files only. No library or executable is shipped in dist. See [test setup](TESTING.md).
 
 Before updates, review package ownership, upstream releases and advisories, license and scripts, optional binaries, lockfile changes and the native alternative. Run a clean installation, npm audit and the entire verification suite. An audit without known advisories cannot establish supply-chain integrity.
 

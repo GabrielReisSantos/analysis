@@ -1,4 +1,5 @@
 const paths = {
+  findings: 'M5 22V3h8l2 3h6v10h-8l-2-3H5',
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   file: 'M6 2h8l5 5v15H5V2z M14 2v6h5 M9 12h6 M9 16h4',
   notebook: 'M5 3h15v18H5z M3 7h4 M3 12h4 M3 17h4 M11 7h5 M11 11h4',

@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased • 0.3.0 work started
+## 0.3.0 • Local development • 2026-12-21
 
-- Linked selected PE32/PE32+ and ELF32/ELF64 fields, bounded sections and ELF program headers to original file offsets. Added section entropy, flags, PE directory declarations, incomplete-range warnings and exact 64-bit address rendering.
-- Added structural fixtures and end-to-end ELF field navigation. Symbol traversal and the findings engine remain pending.
+- Added bounded PE32 and PE32+ header, directory, import, export and certificate-range inspection. Added ELF32 and ELF64 program, section and symbol inspection in both byte orders. Linked fields and warnings to original bytes.
+- Added nine versioned observation rules with evidence, confidence, benign explanations, defensive checks, filters, notes and scoped JSON downloads.
+- Corrected clipped indicator boundaries, UTF-8 validation, dense chart navigation and notebook export scope. Guarded secondary reads against same-length content changes. Reduced allocation during large text identification and skipped redundant wide scans on nonzero ASCII.
+- Added independent synthetic fixtures, production privacy tests, a three-engine browser matrix and repeated performance measurements across eight profiles. Kept deployment manual and external AI disabled.
 
 ## 0.2.0 • Core analysis • local development
 

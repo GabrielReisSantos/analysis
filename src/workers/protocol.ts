@@ -19,7 +19,7 @@ export type Job =
   | { kind: 'extract'; minimum: number }
   | { kind: 'entropy'; block: number }
   | { kind: 'search'; needle: Uint8Array; from: number; back: boolean }
-export type Request = { id: number; file: File; job: Job }
+export type Request = { id: number; file: File; job: Job; expected?: string }
 export type Result =
   | { kind: 'analysis'; data: Analysis }
   | { kind: 'distribution'; data: Distribution }
