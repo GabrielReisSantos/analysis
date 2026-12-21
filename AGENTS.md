@@ -1,0 +1,10 @@
+# Binary Analysis Studio
+
+Maintain Gabriel Reis Santos’s local, read-only static investigation workspace. Read PROGRESS.md, ROADMAP.md, SECURITY.md and the relevant engine tests before edits. Inspect status and branch first. Preserve existing work. Work on develop. Never reset, rewrite history, auto-commit, push, merge to main, publish, or change DNS, GitHub settings, the portfolio or CyberLab Academy without explicit authorization. Do not retrieve, inspect or reuse SPECTRA code or assets.
+
+- Use strict TypeScript with typed worker protocols, pure DOM-free engines, small React views, semantic accessible HTML and native tokenized CSS. Use hash navigation and Vite base /. Keep production assets self-hosted.
+- Treat every byte, label and extracted value as untrusted. Never execute, inject, preview active content, auto-link, resolve or upload. Validate every offset and length before use. Bound memory, iteration, display, exports and runtime. Keep expensive work cancellable, reject stale replies, and test malformed input.
+- Default to Local Only. No telemetry, storage of case data, remote scripts or credentials. Clear Session releases all case state, object URLs and workers. Never promise memory erasure. Keep production CSP strict. External model work requires separate review, allowlisted context, full preview and per-request consent. Never send original files.
+- Keep the engine free of additional runtime packages. Verify official identity, activity, licenses and scripts before adding any package. Pin versions and lockfile, use npm ci --ignore-scripts. Document rationale in DEPENDENCIES.md.
+- Use only original harmless synthetic fixtures. Add unit, browser and privacy regression tests. Run npm run verify on the production bundle, check desktop and mobile, and record actual results, limits and blockers. Never hide failures. Update PROGRESS.md and CHANGELOG.md at milestones. Suggest commits only.
+- Deploy dist only by approved manual workflow from verified main to analysis.gabrielreissantos.com. Pin actions to reviewed immutable SHAs with minimal permissions. No production release without approval and passing checks.

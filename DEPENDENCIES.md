@@ -1,0 +1,22 @@
+# Dependency policy and review
+
+The only direct production packages are React and React DOM. All parsing, charts, icons, search, cryptographic digests and evidence handling use local code or platform APIs. There is no analysis library, remote runtime, router, icon kit, AI SDK or model. The npm lockfile pins the full graph with integrity hashes. The project configuration disables lifecycle scripts and saves exact versions.
+
+On 2026-12-21 the implementation review checked the official npm registry for repository identity, recent package updates, licensing, installation hooks and peer requirements. Direct versions are in package.json. The following list groups packages by publisher or upstream.
+
+| Packages | Upstream | License | Purpose |
+| --- | --- | --- | --- |
+| react, react-dom | react/react | MIT | Required declarative UI and DOM integration |
+| vite, @vitejs/plugin-react | vitejs/vite, vitejs/vite-plugin-react | MIT | TypeScript/JSX development server, fast refresh, production and worker bundling |
+| typescript | microsoft/TypeScript | Apache-2.0 | Strict static checks. 6.0.3 fits the lint parser’s below-6.1 peer range |
+| @types/node, @types/react, @types/react-dom | DefinitelyTyped/DefinitelyTyped | MIT | Development-only platform and UI declarations |
+| eslint, @eslint/js, typescript-eslint | eslint/eslint, typescript-eslint/typescript-eslint | MIT | JavaScript and TypeScript lint rules |
+| prettier | prettier/prettier | MIT | Repeatable formatting for TypeScript, HTML and CSS |
+| vitest | vitest-dev/vitest | MIT | Deterministic unit tests and fake worker timers |
+| @playwright/test | microsoft/playwright | Apache-2.0 | Browser integration, privacy and measurements. 1.64.1 matches local Chromium revision 1248 |
+
+The lock review identified an installation hook for optional macOS fsevents 2.3.3 only. It remains disabled. No direct package required an install hook. Playwright browser installation is a separate explicit development operation. Chromium tested the actual application rendering without needing an additional DOM emulator or component testing package.
+
+Before updates, review package ownership, upstream releases and advisories, license and scripts, optional binaries, lockfile changes and the native alternative. Run a clean installation, npm audit and the entire verification suite. An audit without known advisories cannot establish supply-chain integrity.
+
+Workflow pins were resolved from official actions repositories and their action manifests checked for inputs and runtime. checkout v7.0.1 and setup-node v7.2.0 use Node 24. upload-pages-artifact v5.0.1 pins its nested artifact action. deploy-pages v5.0.1 is restricted to the deployment job. No independent audit of bundled action code was performed.
