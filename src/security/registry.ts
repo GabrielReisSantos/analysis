@@ -1,3 +1,4 @@
+import { registries, ctOrigin, dnsOrigin, providerOrigins } from './providers'
 import type { UrlReview } from '../engines/url'
 import { types, dnsResponse, question, type Query } from '../engines/domainRecords'
 import { readRecord, registration, certificates, type Passive } from '../engines/passive'
@@ -14,7 +15,11 @@ export function requests({ host, parts }: Target, live: boolean) {
     privateRule ||
     !root ||
     /(^|\.)(?:arpa|onion|internal|local|localhost|test|invalid|example|alt|home)$/.test(root) ||
-    ['verisign.com', 'verisign.net', 'certspotter.com', 'sslmate.com', 'dns.google'].includes(root) ||
+    ['verisign.net', 'sslmate.com'].includes(root) ||
+    providerOrigins.some((origin) => {
+      const name = new URL(origin).hostname
+      return name === root || name.endsWith('.' + root) || host === name
+    }) ||
     !host.split('.').every((x) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x)) ||
     !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(root)
   )
@@ -27,7 +32,8 @@ export function requests({ host, parts }: Target, live: boolean) {
         id,
         provider: 'Google Public DNS',
         url:
-          'https://dns.google/resolve?name=' +
+          dnsOrigin +
+          '/resolve?name=' +
           q +
           '&type=' +
           (id === 'DMARC' ? 'TXT' : id) +
@@ -35,17 +41,19 @@ export function requests({ host, parts }: Target, live: boolean) {
       })
     }
   } else {
-    if (['com', 'net'].includes(suffix))
+    const registry = registries.get(suffix.split('.').at(-1)!)
+    if (registry)
       out.push({
         id: 'RDAP',
-        provider: 'Verisign RDAP',
-        url: 'https://rdap.verisign.com/' + suffix + '/v1/domain/' + root,
+        provider: registry.name + ' RDAP',
+        url: registry.base + 'domain/' + root,
       })
     out.push({
       id: 'CT',
       provider: 'SSLMate CT',
       url:
-        'https://api.certspotter.com/v1/issuances?domain=' +
+        ctOrigin +
+        '/v1/issuances?domain=' +
         root +
         '&expand=dns_names&expand=issuer&expand=serial_number&expand=subject_name&expand=discovered_at',
     })
@@ -53,6 +61,7 @@ export function requests({ host, parts }: Target, live: boolean) {
   return out
 }
 
+export class ProviderError extends Error {}
 export async function lookup(target: Target, id: Service, signal: AbortSignal): Promise<Passive> {
   const request = requests(target, id !== 'RDAP' && id !== 'CT').find((x) => x.id === id)
   if (!__ENRICHMENT__ || !request || signal.aborted) throw Error()
@@ -67,8 +76,15 @@ export async function lookup(target: Target, id: Service, signal: AbortSignal): 
     referrerPolicy: 'no-referrer',
     cache: 'no-store',
   })
+  if (!response.ok)
+    throw new ProviderError(
+      response.status === 429
+        ? 'Provider rate limit reached'
+        : response.status === 404
+          ? 'No record available'
+          : 'HTTP ' + response.status,
+    )
   if (
-    !response.ok ||
     response.redirected ||
     !/^application\/(?:rdap\+|dns-)?json(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '') ||
     !response.body ||
@@ -86,7 +102,8 @@ export async function lookup(target: Target, id: Service, signal: AbortSignal): 
     offset += value.length
   }
   const data = readRecord(buffer.subarray(0, offset))
-  if (id === 'RDAP') return { rdap: registration(data, target, 'Registry RDAP') }
+  if (id === 'RDAP')
+    return { rdap: registration(data, target, 'Registry RDAP', provider.replace(/ RDAP$/, '')) }
   if (id === 'CT') {
     const certs = Array.isArray(data) && !data.length ? [] : certificates(data, target)
     if (certs.some((c) => !c.names.includes(target.parts.registrable))) throw Error()

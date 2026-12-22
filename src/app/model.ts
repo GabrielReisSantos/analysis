@@ -53,7 +53,7 @@ export type Workspace = {
   save: (s: Span, label: string, note?: string) => void
   saveLink: (span: Span, label: string, observed: string) => void
   annotateFunction: (s: Span, name: string, note: string, observation: string) => void
-  inspectUrl: (s: Span, value: string) => void
+  inspectUrl: (s: Span, value: string, reverse?: import('../engines/url').ReverseOrigin) => void
   decode: (s: Span, value?: string) => void
   review: (id: string) => void
   learning: boolean

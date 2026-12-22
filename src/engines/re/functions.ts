@@ -14,7 +14,13 @@ export interface FunctionRecord {
   declared?: bigint
   section?: string
   offset?: number
-  extent?: { end: bigint; size: number; count: number; reason: string; strings: StringEvidence[] }
+  extent?: {
+    end: bigint
+    size: number
+    count: number
+    reason: string
+    strings: (StringEvidence & { instruction: Span })[]
+  }
 }
 
 // Symbols describe declarations. Only executable, uniquely mapped starts
@@ -141,9 +147,9 @@ export function functions(image: Image, structure: Structure, rows: Row[], strin
         value &&
         target &&
         value.offset + value.size <= target.section.offset + target.section.size &&
-        !current.strings.includes(value)
+        !current.strings.some((s) => s.offset === value.offset)
       )
-        current.strings.push(value)
+        current.strings.push({ ...value, instruction: { offset: row.offset, size: row.size } })
     }
     if (
       limit === end ||

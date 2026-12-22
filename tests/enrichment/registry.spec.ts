@@ -52,7 +52,7 @@ test('one approved public domain request, no target traffic, no consent reuse or
   })
   const response = await p.goto('/#url')
   expect(response?.headers()['content-security-policy']).toContain(
-    'connect-src https://rdap.verisign.com https://api.certspotter.com https://dns.google;',
+    'connect-src https://rdap.verisign.com https://rdap.publicinterestregistry.org https://rdap.sidn.nl https://rdap.nominet.uk https://rdap.nic.fr https://api.certspotter.com https://dns.google;',
   )
   const address = p.getByLabel('URL or hostname')
   async function inspect(value: string) {
@@ -72,6 +72,10 @@ test('one approved public domain request, no target traffic, no consent reuse or
     'x.github.io',
     'api.certspotter.com',
     'dns.google',
+    'rdap.nic.fr',
+    'rdap.sidn.nl',
+    'rdap.publicinterestregistry.org',
+    'rdap.nominet.uk',
     'printer.local',
     'intranet.onion',
     'router.home.arpa',

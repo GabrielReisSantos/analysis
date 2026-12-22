@@ -5,7 +5,7 @@ import { hex } from '../engines/binary'
 import { limits } from '../security/policy'
 import { Copy, Save, Pager, download } from '../components/common'
 import { EvidenceLinks } from '../components/EvidenceLinks'
-import { overlaps, type Workspace } from '../app/model'
+import { overlaps, same, type Workspace } from '../app/model'
 import { Icon } from '../components/Icon'
 
 type Row = Evidence & Partial<Pick<Indicator, 'context' | 'count'>>
@@ -27,7 +27,9 @@ export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
     [sort, order] = useState<(typeof columns)[number]>('offset'),
     [desc, reverse] = useState(false)
   const [selection, choose] = useState(new Set<string>())
-  const [focus, inspect] = useState<Row>()
+  const [focus, inspect] = useState<Row | undefined>(() =>
+    source.find((row) => w.related && same(row, w.related)),
+  )
   const rows = useMemo(() => {
     const term = sensitive ? query : query.toLowerCase()
     let result = source.filter(
@@ -210,7 +212,7 @@ export function Explorer({ w, ioc }: { w: Workspace; ioc: boolean }) {
             <button onClick={() => w.decode(current, current.value)}>Send to Decoder</button>
             {candidate(current.value) && (
               <button onClick={() => w.inspectUrl(current, candidate(current.value))}>
-                Inspect URL
+                Investigate URL
               </button>
             )}
             <Copy value={current.value} label="Copy original" />

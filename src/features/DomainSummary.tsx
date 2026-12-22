@@ -86,15 +86,15 @@ export function summaryOf(source: UrlReview) {
 }
 
 export function DomainSummary({ source }: { source: UrlReview }) {
-  const { age, dns, reports, findings, missing, coverage } = summaryOf(source)
+  const { age, dns, reports, missing, coverage } = summaryOf(source)
   const data = source.passive
   const stats = [
-    ['Domain age', age],
+    ['Registrable domain', defang(source.result.parts.registrable) || 'Unknown'],
+    ['Registration age', age],
     ['Registration status', defang(data?.rdap?.status[0] ?? '') || 'Unknown'],
     ['Certificate history', data?.certs ? quantity(data.certs.length, 'record') : 'Unknown'],
     ['DNS records', dns ? quantity(dns, 'answer') : 'Unavailable'],
     ['Reputation', reports.length ? quantity(reports.length, 'report') : 'Unknown'],
-    ['Findings', String(findings.length)],
     ['Target contact', data?.live ? 'No direct contact' : 'None'],
     ['Evidence coverage', coverage.length - missing.length + ' / ' + coverage.length + ' categories'],
   ]

@@ -1,3 +1,4 @@
+import { IpRecords } from './IpRecords'
 import { useState } from 'react'
 import { Copy, Details, Pager } from '../components/common'
 import { defang } from '../engines/indicators'
@@ -20,6 +21,7 @@ export function Registration({ data }: { data: Passive }) {
       </p>
       <Details
         entries={{
+          'Registered domain': defang(r.domain),
           Registered: r.registered || 'Unknown',
           'Domain age': calendarAge(r.registered) + ' · ' + age(r.registered),
           Expiration: r.expires || 'Unknown',
@@ -249,6 +251,12 @@ export function DnsView({ data, mail }: { data: Passive; mail: boolean }) {
             {defang(data.history.source)} · {data.history.at || 'Observation time unknown'}
           </p>
           <Answers rows={data.history.rows} mail={mail} />
+          {!mail && (
+            <IpRecords
+              rows={data.history.rows}
+              record={data.network?.kind === 'history' ? data.network.record : undefined}
+            />
+          )}
         </>
       ) : (
         <p>No historical DNS records loaded.</p>
@@ -256,7 +264,7 @@ export function DnsView({ data, mail }: { data: Passive; mail: boolean }) {
       <h3>Live DNS</h3>
       {!live.length ? (
         <p>
-          No live answers. Live queries require a separate approval and may reach authoritative
+          No live answers. Live queries require explicit approval and may reach authoritative
           nameservers.
         </p>
       ) : (
@@ -269,6 +277,12 @@ export function DnsView({ data, mail }: { data: Passive; mail: boolean }) {
             </p>
           ))}
           <Answers rows={live.flatMap((x) => x.rows)} mail={mail} />
+          {!mail && (
+            <IpRecords
+              rows={live.flatMap((x) => x.rows)}
+              record={data.network?.kind === 'live' ? data.network.record : undefined}
+            />
+          )}
         </>
       )}
       {mail && (

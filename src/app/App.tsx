@@ -70,6 +70,7 @@ function Session({ clear }: { clear: () => void }) {
   const [resume, savePosition] = useState<Resume>()
   const [selected, select] = useState<Span>({ offset: 0, size: 0 })
   const pending = useRef<{ to: Page; span: Span } | undefined>(undefined)
+  const [notebookId, focusEvidence] = useState<string>()
   const [related, relate] = useState<Span>()
   const s = useInvestigation(notice)
   const [second] = useState(() => new Controller())
@@ -105,6 +106,7 @@ function Session({ clear }: { clear: () => void }) {
     function change() {
       relate(pending.current?.to === current() ? pending.current.span : undefined)
       pending.current = undefined
+      if (current() !== 'notebook') focusEvidence(undefined)
       navigate(current())
       if (current() !== 'reports') diffReport(false)
       showPalette(false)
@@ -488,13 +490,21 @@ function Session({ clear }: { clear: () => void }) {
             s.add(evidence)
           },
           review: (id) => s.record('Finding reviewed', hash(data), '', id),
-          inspectUrl: (span, value) =>
+          inspectUrl: (span, value, reverse) => {
+            if (!span.size || !new Reader(data.bytes).has(span.offset, span.size)) return
             s.inspect(value, {
+              page:
+                page === 'strings' || page === 'ioc' || page === 'findings' || page === 'reverse'
+                  ? page
+                  : undefined,
+              fileSize: data.bytes.length,
+              reverse,
               sha256: hash(data),
               offset: span.offset,
               size: span.size,
-              path: titles[page],
-            }),
+              path: reverse?.view ?? titles[page],
+            })
+          },
           decode: (span, value) => {
             if (value === undefined && span.size * 3 - 1 > limits.decoder) {
               notice('Selection exceeds Decoder input limit. Select up to 21,845 bytes.')
@@ -534,8 +544,35 @@ function Session({ clear }: { clear: () => void }) {
         />
       )
     if (page === 'notebook' && (w || s.active || s.c.evidence.length))
-      return <Notebook s={s} w={w} returnTo={returnTo} />
-    if (page === 'url') return <UrlIntelligence key={epoch} s={s} />
+      return <Notebook notebookId={notebookId} s={s} w={w} returnTo={returnTo} />
+    if (page === 'url') {
+      const origin = s.url?.origin
+      const back = () => {
+        if (!origin?.page) return
+        if (origin.page === 'notebook') {
+          focusEvidence(origin.notebookId)
+          location.hash = 'notebook'
+          return
+        }
+        if (
+          !w ||
+          origin.sha256 !== hash(w.data) ||
+          origin.fileSize !== w.data.bytes.length ||
+          !new Reader(w.data.bytes).has(origin.offset, origin.size)
+        ) {
+          notice('Reopen the original file with matching SHA-256 and length to return to this range.')
+          return
+        }
+        if (origin.reverse) {
+          const { instruction } = origin.reverse
+          if (!new Reader(w.data.bytes).has(instruction.offset, instruction.size)) return
+          savePosition(origin.reverse)
+          select(instruction)
+          location.hash = 'reverse'
+        } else w.follow(origin.page, origin)
+      }
+      return <UrlIntelligence key={epoch} s={s} back={back} />
+    }
     if (page === 'decoder') return <Decoder s={s} />
     if (page === 'timeline') return <Timeline s={s} w={w} />
     if (page === 'comparison')

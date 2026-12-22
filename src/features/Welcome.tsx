@@ -171,7 +171,7 @@ export function Resources({
                 ' decoder characters',
               'External network': __ENRICHMENT__ ? 'Approved lookups only' : 'No analysis endpoints',
               'External AI': 'Off',
-              Provider: __ENRICHMENT__ ? 'Verisign, SSLMate, Google DNS · opt-in' : 'None',
+              Provider: __ENRICHMENT__ ? 'Registry RDAP, SSLMate, Google DNS · opt-in' : 'None',
               'API credential': 'None',
               'Persistent case storage': 'None',
               'Stored models': 'None',

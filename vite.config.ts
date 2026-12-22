@@ -1,3 +1,4 @@
+import { providerOrigins } from './src/security/providers.ts'
 import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
@@ -83,10 +84,7 @@ export default defineConfig(async ({ command, mode, isPreview }): Promise<UserCo
   const enrichment =
     mode === 'enrichment' || (mode === 'development' && command === 'serve' && !isPreview)
   const csp = enrichment
-    ? productionCsp.replace(
-        "connect-src 'none'",
-        'connect-src https://rdap.verisign.com https://api.certspotter.com https://dns.google',
-      )
+    ? productionCsp.replace("connect-src 'none'", 'connect-src ' + providerOrigins.join(' '))
     : productionCsp
   const info = await identify(
     command === 'serve' && !isPreview ? 'Development' : offline ? 'Offline' : 'Web',

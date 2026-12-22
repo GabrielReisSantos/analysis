@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { candidate, type ListingPosition, type ReverseOrigin } from '../engines/url'
+import type { FunctionRecord } from '../engines/re/functions'
 import type { Workspace } from '../app/model'
 import { References } from './References'
 import { references } from '../engines/re/references'
@@ -30,13 +32,8 @@ import { Guided } from './Guided'
 import { Sections, Syntax, FullScreen } from './AssemblyTools'
 import '../styles/reverse.css'
 
-export type Resume = {
-  history: { items: number[]; index: number }
-  selected: number
-  page: number
-  query: string
-  scroll: number
-}
+export type Resume = ListingPosition & Partial<Pick<ReverseOrigin, 'view' | 'routine'>>
+export type UrlAction = (span: Span, instruction: Span, routine?: FunctionRecord) => React.ReactNode
 type Props = {
   w: Workspace
   activity: (running: boolean) => void
@@ -114,7 +111,7 @@ function Assembly({ w, activity, image, start, resume, savePosition }: Props & {
     | 'Pseudocode'
     | 'Guided Mode'
     | 'Analysis Mentor'
-  >('Disassembly')
+  >(resume?.view ?? 'Disassembly')
   const index = useMemo(
     () => functions(image, w.data.structure, result?.rows ?? [], w.data.strings.rows),
     [image, w.data.structure, result, w.data.strings.rows],
@@ -238,6 +235,52 @@ function Assembly({ w, activity, image, start, resume, savePosition }: Props & {
   const owner =
     active &&
     index.find((f) => f.va !== undefined && f.extent && f.va <= active.va && active.va < f.extent.end)
+  const retained = useMemo(
+    () => new Map(w.data.strings.rows.map((s) => [s.offset, s])),
+    [w.data.strings.rows],
+  )
+  const urlAction: UrlAction = (span, instruction, routine) => {
+    const evidence = retained.get(span.offset)
+    if (
+      !evidence ||
+      evidence.size !== span.size ||
+      evidence.truncated ||
+      (view !== 'Functions' && view !== 'Disassembly' && view !== 'Cross-References')
+    )
+      return null
+    const value = candidate(evidence.value)
+    if (!value) return null
+    const fn =
+      routine ??
+      index.find(
+        (f) =>
+          f.offset !== undefined &&
+          f.extent &&
+          f.offset <= instruction.offset &&
+          instruction.offset < f.offset + f.extent.size,
+      )
+    return (
+      <button
+        onClick={() =>
+          w.inspectUrl(evidence, value, {
+            view,
+            history,
+            selected: instruction.offset,
+            page,
+            query,
+            scroll: scroll.current,
+            instruction: { offset: instruction.offset, size: instruction.size },
+            routine: fn?.offset === undefined ? undefined : { name: fn.name, offset: fn.offset },
+          })
+        }
+      >
+        Investigate URL
+      </button>
+    )
+  }
+  const memory = active?.effects?.ipRelative
+  const destination = memory === undefined ? undefined : resolve(image, 'VA', memory, true)
+  const referenced = destination && retained.get(destination.offset)
   const unresolved = useMemo(() => {
     const starts = new Set(result?.rows.map((r) => r.va))
     return (
@@ -529,6 +572,8 @@ function Assembly({ w, activity, image, start, resume, savePosition }: Props & {
         />
       ) : edges ? (
         <References
+          urlAction={urlAction}
+          initialOffset={resume?.view === 'Cross-References' ? resume.selected : undefined}
           w={{
             ...w,
             select: (span) => {
@@ -541,7 +586,13 @@ function Assembly({ w, activity, image, start, resume, savePosition }: Props & {
           visit={visit}
         />
       ) : view === 'Functions' ? (
-        <Functions w={w} records={index} locate={locate} />
+        <Functions
+          urlAction={urlAction}
+          initialOffset={resume?.routine?.offset}
+          w={w}
+          records={index}
+          locate={locate}
+        />
       ) : (
         <>
           <div className="re-layout">
@@ -725,13 +776,26 @@ function Assembly({ w, activity, image, start, resume, savePosition }: Props & {
               <div className="panel re-side re-details" ref={inspector} tabIndex={-1}>
                 <h2>Instruction inspector</h2>
                 {active ? (
-                  <InstructionDetails
-                    key={active.offset}
-                    w={w}
-                    image={image}
-                    row={active}
-                    visit={visit}
-                  />
+                  <>
+                    {destination &&
+                      referenced &&
+                      referenced.offset + referenced.size <=
+                        destination.section.offset + destination.section.size && (
+                        <div className="tools">
+                          <button onClick={() => w.follow('strings', referenced)}>
+                            String · {address(referenced.offset)}
+                          </button>
+                          {urlAction(referenced, active, owner)}
+                        </div>
+                      )}
+                    <InstructionDetails
+                      key={active.offset}
+                      w={w}
+                      image={image}
+                      row={active}
+                      visit={visit}
+                    />
+                  </>
                 ) : (
                   <p>No instruction selected.</p>
                 )}

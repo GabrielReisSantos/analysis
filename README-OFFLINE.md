@@ -1,4 +1,4 @@
-# Binary Analysis Studio 1.5.1 · Offline Edition
+# Binary Analysis Studio 1.5.2 · Offline Edition
 
 Gabriel Reis Santos · MIT · **Unsigned development build**. No public release has been approved. Verify the archive before extraction or execution. Read VERIFY.md (in the repository, docs/RELEASE_SIGNING.md) from a trusted copy first. A checksum delivered with an untrusted archive cannot authenticate its author.
 
@@ -23,7 +23,7 @@ Open URL Intelligence without a binary. Inspect defanged addresses, import match
 ## Start and stop
 
 1. After verifying the ZIP, extract into a fresh private directory. Do not mix files from different builds or put evidence or reports in the package. The launcher rejects extra files, even hidden OS metadata. Keep the system's security protections enabled.
-2. Open a terminal in the extracted Binary-Analysis-Studio-v1.5.1 directory. Verify and start as below. The helper scripts perform the same startup check.
+2. Open a terminal in the extracted Binary-Analysis-Studio-v1.5.2 directory. Verify and start as below. The helper scripts perform the same startup check.
 3. Open the exact printed http://127.0.0.1 address, including its automatically allocated port, in a clean browser profile. Leave the terminal open. Do not use file:// or another machine. The address can change on each launch.
 4. Check **Offline Edition** and **Security and Privacy**. Open Sample Library and choose Start Analysis on a local exercise. The server supplies static assets to the browser. Selected files stay in the browser. Save any intended exports separately. Clear Session, close the tab and press Ctrl+C in the terminal to stop.
 

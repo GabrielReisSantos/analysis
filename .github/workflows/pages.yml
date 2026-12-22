@@ -28,6 +28,12 @@ jobs:
       - run: npm audit --audit-level=moderate
       - run: npx --no-install playwright install --with-deps chromium firefox webkit
       - run: npm run verify
+      - run: npm run test:enrichment
+      - name: Stage the tested opt-in web edition
+        run: |
+          grep -Fq 'connect-src https://rdap.verisign.com' dist-enrichment/index.html
+          mv dist "$RUNNER_TEMP/strict-local"
+          mv dist-enrichment dist
       - run: test "$(cat dist/CNAME)" = analysis.gabrielreissantos.com
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

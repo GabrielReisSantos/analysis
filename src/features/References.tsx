@@ -1,3 +1,4 @@
+import type { UrlAction } from './Reverse'
 import { useState } from 'react'
 import { overlaps, same, type Workspace } from '../app/model'
 import { Pager } from '../components/common'
@@ -16,17 +17,27 @@ export const linkLabel = (edge: Link) =>
 export function References({
   w,
   links,
+  urlAction,
+  initialOffset,
   limited,
   visit,
 }: {
   w: Workspace
   links: Link[]
+  urlAction: UrlAction
+  initialOffset?: number
   limited: boolean
   visit: (offset: number) => void
 }) {
   const [direction, choose] = useState('All')
   const [type, filter] = useState('All')
-  const [page, show] = useState(0)
+  const [selectedPage, show] = useState<number>()
+  const page =
+    selectedPage ??
+    Math.max(
+      0,
+      Math.floor(links.findIndex((e) => e.kind === 'String' && e.from.offset === initialOffset) / 12),
+    )
   const [query, search] = useState('')
   const [history, remember] = useState({ items: [w.selected], index: 0 })
   const selection = history.items[history.index]
@@ -147,6 +158,7 @@ export function References({
               <strong>{edge.kind}</strong>
               <span>{edge.to ? 'Mapped' : 'Unresolved'}</span>
               <div className="spacer" />
+              {edge.to?.kind === 'String' && urlAction(edge.to, edge.from)}
               <button
                 disabled={saved}
                 onClick={() =>

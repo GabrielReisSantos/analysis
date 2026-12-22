@@ -325,11 +325,29 @@ export function inspectUrl(raw: string) {
     fragment: !!u.hash,
   }
 }
+export type ListingPosition = {
+  history: { items: number[]; index: number }
+  selected: number
+  page: number
+  query: string
+  scroll: number
+}
+export type ReverseOrigin = ListingPosition & {
+  view: 'Disassembly' | 'Functions' | 'Cross-References'
+  instruction: { offset: number; size: number }
+  routine?: { name: string; offset: number }
+}
+export type UrlOrigin = Origin & {
+  fileSize?: number
+  page?: 'strings' | 'ioc' | 'notebook' | 'reverse' | 'findings'
+  notebookId?: string
+  reverse?: ReverseOrigin
+}
 export type UrlReview = {
   id: string
   inspected: string
   passive?: import('./passive').Passive
   original: string
-  origin?: Origin
+  origin?: UrlOrigin
   result: ReturnType<typeof inspectUrl>
 }

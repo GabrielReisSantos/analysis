@@ -2,6 +2,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState, lazy, Suspense } fro
 import { Pick } from './Case'
 
 import { readRecord, registration, certificates, historyOf, type Passive } from '../engines/passive'
+import { ipRegistration } from '../engines/ipRegistry'
 import { historical } from '../engines/domainRecords'
 import type { UrlReview } from '../engines/url'
 import { item } from '../engines/case'
@@ -26,7 +27,7 @@ const tabs = [
   'Report',
 ] as const
 type Tab = (typeof tabs)[number]
-type ImportKind = 'rdap' | 'ct' | 'history'
+type ImportKind = 'ip' | 'rdap' | 'ct' | 'history'
 export function PassivePanel({
   s,
   source,
@@ -55,7 +56,6 @@ export function PassivePanel({
   const { earliest, hostSeen } = historyOf(data)
   const summary = summaryOf(source)
   const overview = tab === 'Overview'
-  const live = mode === 'live'
   const online = __ENRICHMENT__ && mode !== 'local'
   const host = defang(result.host)
   function update(patch?: Passive) {
@@ -67,6 +67,10 @@ export function PassivePanel({
               ? {
                   ...prev.passive,
                   ...patch,
+                  ...((prev.passive?.network?.kind === 'history' && patch.history) ||
+                  (prev.passive?.network?.kind === 'live' && (patch.live?.A || patch.live?.AAAA))
+                    ? { network: undefined }
+                    : {}),
                   ...(patch.live ? { live: { ...prev.passive?.live, ...patch.live } } : {}),
                 }
               : undefined,
@@ -76,13 +80,15 @@ export function PassivePanel({
     s.record(
       patch?.rdap
         ? patch.rdap.source + ' reviewed'
-        : patch?.live
-          ? 'Approved DNS response'
-          : patch?.history
-            ? 'Historical snapshot reviewed'
-            : patch
-              ? 'Certificate records reviewed'
-              : 'Passive records cleared',
+        : patch?.network
+          ? 'IP RDAP reviewed'
+          : patch?.live
+            ? 'Approved DNS response'
+            : patch?.history
+              ? 'Historical snapshot reviewed'
+              : patch
+                ? 'Certificate records reviewed'
+                : 'Passive records cleared',
       origin?.sha256,
     )
   }
@@ -105,20 +111,33 @@ export function PassivePanel({
           : new Uint8Array(await input.arrayBuffer())
       if (n !== generation.current) return
       const x = readRecord(bytes)
-      update(
-        type === 'rdap'
-          ? { rdap: registration(x, result) }
-          : type === 'ct'
-            ? {
-                certs: certificates(x, result),
-                ctLoaded: new Date().toISOString(),
-                ctSource: 'Imported CT',
-              }
-            : { history: historical(x, root) },
-      )
+      if (type === 'ip') {
+        const rows = Object.values(data.live ?? {}).flatMap((d) => d.rows)
+        const historicalRows = data.history?.rows ?? []
+        update({ network: ipRegistration(x, rows, historicalRows) })
+      } else
+        update(
+          type === 'rdap'
+            ? { rdap: registration(x, result) }
+            : type === 'ct'
+              ? {
+                  certs: certificates(x, result),
+                  ctLoaded: new Date().toISOString(),
+                  ctSource: 'Imported CT',
+                }
+              : { history: historical(x, root) },
+        )
       paste('')
       if (tab === 'Evidence')
-        go(type === 'rdap' ? 'Registration' : type === 'ct' ? 'Certificates' : 'Reputation')
+        go(
+          type === 'ip'
+            ? 'DNS Records'
+            : type === 'rdap'
+              ? 'Registration'
+              : type === 'ct'
+                ? 'Certificates'
+                : 'Reputation',
+        )
     } catch (e) {
       if (n === generation.current) warn(e instanceof Error ? e.message : 'Unable to read JSON.')
     } finally {
@@ -175,6 +194,7 @@ export function PassivePanel({
               onChange={(e) => change(e.target.value)}
             >
               <option value="local">Local Only</option>
+              {__ENRICHMENT__ && <option value="dashboard">Passive records + Live DNS</option>}
               <option value="online">Passive Intelligence</option>
               {__ENRICHMENT__ && <option value="live">Optional Live DNS</option>}
             </select>
@@ -184,7 +204,7 @@ export function PassivePanel({
           <p>Registration and certificate imports require a hostname with a registrable domain.</p>
         ) : Online && online ? (
           <Suspense fallback={<p>Loading approval controls…</p>}>
-            <Online key={mode} target={result} live={live} save={update} />
+            <Online key={mode} target={result} mode={mode} save={update} />
           </Suspense>
         ) : (
           <p>
@@ -199,9 +219,10 @@ export function PassivePanel({
           <div className="tools">
             {__ENRICHMENT__ && (
               <>
-                <button className="primary" onClick={() => change('online')}>
-                  Review passive lookups
+                <button className="primary" onClick={() => change('dashboard')}>
+                  Review all lookups
                 </button>
+                <button onClick={() => change('online')}>Review passive lookups</button>
                 <button onClick={() => change('live')}>Review DNS queries</button>
               </>
             )}
@@ -216,6 +237,12 @@ export function PassivePanel({
               label="Import certificate JSON"
               accept=".json"
               choose={(f) => void load(f, 'ct')}
+            />
+            <Pick
+              disabled={reading}
+              label="Import IP RDAP JSON"
+              accept=".json"
+              choose={(f) => void load(f, 'ip')}
             />
             <button onClick={() => go('Evidence')}>Paste records</button>
           </div>
@@ -262,9 +289,9 @@ export function PassivePanel({
           )}
         </div>
       )}
-      {(tab === 'DNS Records' || tab === 'Email Security') && (
-        <DnsView data={data} mail={tab === 'Email Security'} />
-      )}
+      {((overview && (data.live || data.history?.rows.length)) ||
+        tab === 'DNS Records' ||
+        tab === 'Email Security') && <DnsView data={data} mail={tab === 'Email Security'} />}
       {tab === 'Reputation' && <Reputation data={data} />}
       {tab === 'Historical Timeline' && <Timeline data={data} />}
       {tab === 'Evidence' && (
@@ -306,6 +333,7 @@ export function PassivePanel({
                 <select value={kind} onChange={(e) => pick(e.target.value as ImportKind)}>
                   <option value="history">Historical DNS and reputation</option>
                   <option value="rdap">RDAP domain</option>
+                  <option value="ip">RDAP IP network · match loaded DNS</option>
                   <option value="ct">Certificate array</option>
                 </select>
               </label>

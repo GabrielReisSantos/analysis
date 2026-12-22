@@ -18,6 +18,7 @@ export function registration(
   x: unknown,
   target: Target,
   source: 'Imported RDAP' | 'Registry RDAP' = 'Imported RDAP',
+  registryName = 'Registry',
 ) {
   const expected = target.parts.registrable
   if (
@@ -61,7 +62,7 @@ export function registration(
   const signed = object(x.secureDNS) ? x.secureDNS.delegationSigned : undefined
   const dnssec =
     typeof signed === 'boolean' ? (signed ? 'Signed delegation' : 'Unsigned delegation') : 'Unknown'
-  const registry = source === 'Registry RDAP' ? 'Verisign' : text(x.registry)
+  const registry = source === 'Registry RDAP' ? registryName : text(x.registry)
   if (
     !registered &&
     !expires &&
@@ -160,6 +161,7 @@ export function certificates(x: unknown, target: Target) {
   return [...unique.values()]
 }
 export type Passive = {
+  network?: ReturnType<typeof import('./ipRegistry').ipRegistration>
   rdap?: ReturnType<typeof registration>
   certs?: ReturnType<typeof certificates>
   ctSource?: string

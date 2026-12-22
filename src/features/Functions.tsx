@@ -1,3 +1,4 @@
+import type { UrlAction } from './Reverse'
 import { useMemo, useState } from 'react'
 import { same, type Workspace } from '../app/model'
 import { limits } from '../security/policy'
@@ -9,16 +10,20 @@ import { Pager } from '../components/common'
 export function Functions({
   w,
   records,
+  urlAction,
+  initialOffset,
   locate,
 }: {
   w: Workspace
   records: FunctionRecord[]
+  urlAction: UrlAction
+  initialOffset?: number
   locate: (offset: number, open?: boolean) => void
 }) {
   const [query, search] = useState(''),
     [kind, filter] = useState('All'),
     [sort, order] = useState('Address')
-  const [page, show] = useState(0),
+  const [page, show] = useState<number>(),
     [choice, pick] = useState<FunctionRecord | undefined>(() =>
       records.find(
         (f) =>
@@ -54,8 +59,16 @@ export function Functions({
         return a.va === undefined ? 1 : b.va === undefined ? -1 : a.va < b.va ? -1 : 1
       })
   }, [records, kind, query, sort, notes])
-  const visible = values.slice(page * 20, page * 20 + 20)
-  const active = choice && visible.includes(choice) ? choice : visible[0]
+  const restored =
+    initialOffset === undefined ? undefined : values.find((f) => f.offset === initialOffset && f.extent)
+  const currentPage = page ?? (restored ? Math.floor(values.indexOf(restored) / 20) : 0)
+  const visible = values.slice(currentPage * 20, currentPage * 20 + 20)
+  const active =
+    choice && visible.includes(choice)
+      ? choice
+      : restored && visible.includes(restored)
+        ? restored
+        : visible[0]
   return (
     <section className="panel re-functions">
       <div className="tools">
@@ -122,13 +135,16 @@ export function Functions({
             )
           })}
           {!visible.length && <p>No matching declarations or candidates.</p>}
-          {values.length > 20 && <Pager page={page} size={20} total={values.length} set={show} />}
+          {values.length > 20 && (
+            <Pager page={currentPage} size={20} total={values.length} set={show} />
+          )}
         </div>
         {active && (
           <FunctionDetails
             key={records.indexOf(active)}
             w={w}
             f={active}
+            urlAction={urlAction}
             visit={(at) => locate(at, true)}
           />
         )}
@@ -140,10 +156,12 @@ export function Functions({
 function FunctionDetails({
   w,
   f,
+  urlAction,
   visit,
 }: {
   w: Workspace
   f: FunctionRecord
+  urlAction: UrlAction
   visit: (offset: number) => void
 }) {
   const saved = w.bookmarks.find((b) => b.module === 'Function Explorer' && same(b, f.source))
@@ -187,9 +205,12 @@ function FunctionDetails({
         <>
           <h3>IP-relative strings · up to 16</h3>
           {f.extent.strings.map((s) => (
-            <button key={s.offset} className="re-string" onClick={() => w.follow('strings', s)}>
-              <bdi>{defang(s.value.slice(0, 100))}</bdi>
-            </button>
+            <div className="tools" key={s.offset}>
+              <button className="re-string" onClick={() => w.follow('strings', s)}>
+                <bdi>{defang(s.value.slice(0, 100))}</bdi>
+              </button>
+              {urlAction(s, s.instruction, f)}
+            </div>
           ))}
         </>
       )}

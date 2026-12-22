@@ -1,20 +1,24 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { requests, lookup, type Service } from '../security/registry'
+import { requests, lookup, ProviderError, type Service } from '../security/registry'
 import type { UrlReview } from '../engines/url'
 import type { Passive } from '../engines/passive'
 
 export default function Online({
   target,
-  live,
+  mode,
   save,
 }: {
   target: UrlReview['result']
-  live: boolean
+  mode: string
   save: (data: Passive) => void
 }) {
-  const choices = requests(target, live)
+  const dashboard = mode === 'dashboard'
+  const live = mode === 'live'
+  const passive = live ? [] : requests(target, false)
+  const dns = live || dashboard ? requests(target, true) : []
+  const choices = [...passive, ...dns]
   const [selected, select] = useState<Service[]>(() =>
-    choices.some((c) => c.id === 'RDAP') ? ['RDAP'] : [],
+    dashboard ? choices.map((c) => c.id) : choices.some((c) => c.id === 'RDAP') ? ['RDAP'] : [],
   )
   const [approved, confirm] = useState(false)
   const [status, set] = useState<Record<string, string>>({})
@@ -52,14 +56,24 @@ export default function Online({
           save(patch)
           set((prev) => ({
             ...prev,
-            [id]: patch.certs?.length === 0 ? 'No records returned' : 'Received',
+            [id]:
+              patch.certs?.length === 0
+                ? 'No records returned'
+                : patch.live
+                  ? 'Received · ' + patch.live[id].status
+                  : 'Received',
           }))
         })
-        .catch(() => {
+        .catch((error: unknown) => {
+          const reason = controller.signal.aborted
+            ? 'Timed out after 10 seconds'
+            : error instanceof ProviderError
+              ? error.message
+              : 'Network, CORS or invalid response'
           if (active.current.has(controller))
             set((prev) => ({
               ...prev,
-              [id]: 'Lookup unavailable or response invalid. Earlier records retained.',
+              [id]: 'Lookup unavailable · ' + reason + '. Earlier records retained.',
             }))
         })
         .finally(() => {
@@ -72,35 +86,53 @@ export default function Online({
   if (!choices.length) return <p>No eligible public domain for these providers. Use local records.</p>
   return (
     <div className="registry">
-      <h3>{live ? 'Live DNS · Google Public DNS' : 'Passive records · public domain only'}</h3>
-      <p>
-        {live
-          ? 'These are live queries. The resolver may contact authoritative nameservers and log the requested name and your IP address. DMARC requests the fixed _dmarc label. No related names are queried by Studio.'
-          : 'Select existing records. Verisign supports .com and .net. SSLMate returns one page of unexpired issuances for the root only. Its account-free service is limited to personal or evaluation use. No bulk queries or marketing.'}
-      </p>
-      <div className="choiceLine">
-        {choices.map((c) => (
-          <label key={c.id}>
-            <input
-              disabled={busy}
-              type="checkbox"
-              checked={selected.includes(c.id)}
-              onChange={(e) => {
-                confirm(false)
-                select(e.target.checked ? [...selected, c.id] : selected.filter((x) => x !== c.id))
-              }}
-            />
-            {live ? c.id : c.provider}
-          </label>
-        ))}
-      </div>
+      {[passive, dns].map(
+        (group, i) =>
+          group.length > 0 && (
+            <div key={i}>
+              <h3>{i ? 'Live DNS · Google Public DNS' : 'Passive records · public domain only'}</h3>
+              {i ? (
+                <p>
+                  The resolver may contact authoritative nameservers and log the requested name and your
+                  IP address. DMARC requests the fixed _dmarc label. No other names or answer IPs are
+                  sent by Studio.
+                </p>
+              ) : (
+                <p>
+                  {!group.some((c) => c.id === 'RDAP') &&
+                    'No reviewed RDAP endpoint for this suffix. Use a matching import. '}
+                  SSLMate returns one page of unexpired root-domain issuances. Account-free use is
+                  limited to personal use or evaluation. No bulk queries or marketing.
+                </p>
+              )}
+              <div className="choiceLine">
+                {group.map((c) => (
+                  <label key={c.id}>
+                    <input
+                      disabled={busy}
+                      type="checkbox"
+                      checked={selected.includes(c.id)}
+                      onChange={(e) => {
+                        confirm(false)
+                        select(
+                          e.target.checked ? [...selected, c.id] : selected.filter((x) => x !== c.id),
+                        )
+                      }}
+                    />
+                    {i ? c.id : c.provider}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ),
+      )}
       <div className="requestList">
         {plan.length ? (
           plan.map((c) => (
             <div key={c.id}>
               <strong>
                 {c.provider}
-                {live ? ' · ' + c.id : ''}
+                {dns.includes(c) ? ' · ' + c.id : ''}
               </strong>
               <code>GET {c.url}</code>
             </div>

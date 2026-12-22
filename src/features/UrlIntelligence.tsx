@@ -1,3 +1,4 @@
+import { hex } from '../engines/binary'
 import { PassivePanel } from './PassivePanel'
 import { useState } from 'react'
 import type { Studio } from '../app/useInvestigation'
@@ -7,13 +8,15 @@ import { defang } from '../engines/indicators'
 import { Details, Copy } from '../components/common'
 import { limits } from '../security/policy'
 
-export function UrlIntelligence({ s }: { s: Studio }) {
+export function UrlIntelligence({ s, back }: { s: Studio; back: () => void }) {
   const [draft, set] = useState('')
   const source = s.url
   const result = source?.result
+  const origin = source?.origin
+  const reference = origin?.reverse
+  const routine = reference?.routine
   function save() {
     if (!source || !result) return
-    const origin = source.origin
     const e = item(
       'URL Intelligence',
       origin?.sha256 ?? '',
@@ -37,6 +40,7 @@ export function UrlIntelligence({ s }: { s: Studio }) {
         <h1>URL Intelligence</h1>
         <span className="chip">Local parsing</span>
         <div className="spacer" />
+        {origin?.page && <button onClick={back}>Back to Source</button>}
         {source && !draft && <button onClick={save}>Bookmark URL</button>}
       </div>
       {!source && (
@@ -82,6 +86,26 @@ export function UrlIntelligence({ s }: { s: Studio }) {
           <section className="panel addressStrip">
             <div>
               <h3>Normalised address · {source.origin?.path ?? 'Manual input'}</h3>
+              {origin?.sha256 && (
+                <details className="ref">
+                  <summary>
+                    Source bytes · 0x{hex(origin.offset)} · {origin.size} B
+                  </summary>
+                  <code>SHA-256 · {origin.sha256}</code>
+                  {origin.fileSize !== undefined && <p>File length · {origin.fileSize} B</p>}
+                  {reference && (
+                    <p>
+                      Instruction · 0x{hex(reference.instruction.offset)} · {reference.instruction.size}{' '}
+                      B
+                    </p>
+                  )}
+                  {routine && (
+                    <p>
+                      Estimated function · <bdi>{defang(routine.name)}</bdi> · 0x{hex(routine.offset)}
+                    </p>
+                  )}
+                </details>
+              )}
               <code>{result.display}</code>
               <small>Credentials, query values and fragments withheld. Paths may be sensitive.</small>
             </div>
@@ -201,8 +225,9 @@ export function UrlIntelligence({ s }: { s: Studio }) {
             name in a subdomain or path alone cannot establish identity.
           </p>
           <p>
-            Paste a value above or use Inspect URL from Strings, IOC Explorer, Decoder, Findings or
-            Notebook. Each observation explains the cue and its limitations.
+            Paste a value above or use Investigate URL from Strings, IOC Explorer, Notebook or a mapped
+            Reverse Engineering reference. Decoder and Findings also support URL inspection. Each
+            observation explains the cue and its limitations.
           </p>
         </section>
       )}

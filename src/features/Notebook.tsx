@@ -27,13 +27,15 @@ export function Notebook({
   w,
   s,
   returnTo,
+  notebookId,
 }: {
+  notebookId?: string
   w?: Workspace
   s: Studio
   returnTo: (e: Evidence) => void
 }) {
   const [related, relate] = useState(w?.related),
-    [q, search] = useState(''),
+    [q, search] = useState(notebookId ?? ''),
     [file, filter] = useState(''),
     [category, choose] = useState(''),
     [group, groupBy] = useState(''),
@@ -166,20 +168,18 @@ export function Notebook({
               {candidate(b.observed) && (
                 <button
                   onClick={() =>
-                    s.inspect(
-                      candidate(b.observed),
-                      b.sha256
-                        ? {
-                            sha256: b.sha256,
-                            path: 'Notebook · ' + b.module,
-                            offset: b.offset,
-                            size: b.size,
-                          }
-                        : undefined,
-                    )
+                    s.inspect(candidate(b.observed), {
+                      notebookId: b.id,
+                      page: 'notebook',
+                      fileSize: s.c.files.find((f) => f.sha256 === b.sha256)?.size,
+                      sha256: b.sha256,
+                      path: 'Notebook · ' + b.module,
+                      offset: b.offset,
+                      size: b.size,
+                    })
                   }
                 >
-                  Inspect URL
+                  Investigate URL
                 </button>
               )}
               <Include s={s} e={b} />

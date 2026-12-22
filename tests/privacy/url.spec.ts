@@ -55,13 +55,11 @@ test('strings, indicators, findings, notebook and decoder transfer URLs explicit
 }) => {
   const address = 'https://sub.example.org/login'
   await p.goto('/')
-  await p
-    .getByLabel('Open local file')
-    .setInputFiles({
-      name: 'training.bin',
-      buffer: Buffer.from(address),
-      mimeType: 'application/octet-stream',
-    })
+  await p.getByLabel('Open local file').setInputFiles({
+    name: 'training.bin',
+    buffer: Buffer.from(address),
+    mimeType: 'application/octet-stream',
+  })
   await expect(p.locator('main h1')).toHaveText('training.bin')
   const nav = async (id: string) => {
     await p.locator('nav a[href="#' + id + '"]').click()
@@ -73,9 +71,64 @@ test('strings, indicators, findings, notebook and decoder transfer URLs explicit
     if (id === 'findings')
       await p.locator('.finding').filter({ hasText: 'BAS-006' }).first().locator('summary').click()
     if (id === 'decoder') await p.getByLabel('Decoder input').fill(address)
-    await p.locator('main').getByRole('button', { name: 'Inspect URL', exact: true }).first().click()
+    await p
+      .locator('main')
+      .getByRole('button', {
+        name: ['strings', 'ioc', 'notebook'].includes(id) ? 'Investigate URL' : 'Inspect URL',
+        exact: true,
+      })
+      .first()
+      .click()
     await expect(p.locator('main h1')).toHaveText('URL Intelligence')
     await expect(p.locator('main')).toContainText('sub[.]example[.]org')
     if (id === 'strings') await p.getByText('Bookmark URL', { exact: true }).click()
+    if (['strings', 'ioc', 'notebook'].includes(id)) {
+      await p.getByText('Back to Source').click()
+      await expect(p).toHaveURL(new RegExp('#' + id + '$'))
+      await expect(p.getByText('Investigate URL', { exact: true }).first()).toBeVisible()
+    }
   }
+})
+
+import { exerciseBytes } from '../../src/engines/re/exercise'
+test('mapped URL evidence returns to each reverse view with original file and instruction', async ({
+  page: p,
+  context,
+  baseURL,
+  browserName,
+}) => {
+  const bad: string[] = []
+  context.on('request', (r) => {
+    if (!permitted(r, baseURL, browserName)) bad.push(r.resourceType())
+  })
+  const bytes = Buffer.from(exerciseBytes('count'))
+  bytes.fill(0, 288)
+  bytes.set([0x48, 0x8d, 0x05, 1, 0, 0, 0, 0xc3, 0], 288)
+  // Keep the text separate from the preceding instruction byte.
+  bytes[291] = 2
+  bytes.write('https://example.com/a?k=HIDE', 297)
+  await p.goto('/')
+  await p
+    .getByLabel('Open local file')
+    .setInputFiles({ name: 'evidence.elf', buffer: bytes, mimeType: 'application/octet-stream' })
+  await expect(p.locator('main h1')).toHaveText('evidence.elf')
+  await p.locator('nav a[href="#reverse"]').click()
+  for (const view of ['Disassembly', 'Functions', 'Cross-References']) {
+    const button = p.getByRole('button', { name: view, exact: true })
+    await button.click()
+    await p.getByText('Investigate URL', { exact: true }).first().click()
+    await expect(p).toHaveURL(/#url$/)
+    const strip = p.locator('.addressStrip')
+    await expect(strip).toContainText(view)
+    await expect(strip).not.toContainText('HIDE')
+    await strip.locator('summary').click()
+    await expect(strip).toContainText(/Source bytes · 0x0*129 · 28 B/)
+    await expect(strip).toContainText(/Instruction · 0x0*120 · 7 B/)
+    await expect(strip).toContainText('Estimated function')
+    await expect(strip).toContainText(/SHA-256 · [a-f0-9]{64}/)
+    await p.getByText('Back to Source').click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(p.getByText('Investigate URL', { exact: true }).first()).toBeVisible()
+  }
+  expect(bad).toEqual([])
 })

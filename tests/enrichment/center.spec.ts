@@ -152,3 +152,99 @@ test('only separately approved DNS names and types leave the browser and replies
   await expect(p.locator('.intelligenceCenter')).toHaveCount(0)
   expect(calls).toHaveLength(3)
 })
+
+test('dashboard approval scopes the batch and separates absent records, throttling and timeouts', async ({
+  page: p,
+  context,
+  baseURL,
+  browserName,
+}, info) => {
+  const calls: string[] = []
+  let release = () => {}
+  const slow = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await context.route('**/*', async (r) => {
+    const u = new URL(r.request().url())
+    if (u.origin === baseURL) return r.continue()
+    calls.push(u.href)
+    if (u.hostname === 'rdap.publicinterestregistry.org')
+      return r.fulfill({ headers, json: { ...rdap, ldhName: 'example.org' } })
+    if (u.hostname === 'api.certspotter.com') return r.fulfill({ headers, status: 429, json: {} })
+    if (u.hostname !== 'dns.google') return r.abort()
+    const type = u.searchParams.get('type')
+    const name = u.searchParams.get('name')
+    if (type === 'A')
+      return r.fulfill({
+        headers,
+        json: {
+          Question: [{ name, type: 1 }],
+          Status: 0,
+          Answer: [{ name, type: 1, TTL: 10, data: '8.8.8.8' }],
+        },
+      })
+    if (type === 'AAAA')
+      return r.fulfill({ headers, json: { Question: [{ name, type: 28 }], Status: 3 } })
+    if (type === 'MX') await slow
+    return r.fulfill({ headers, status: 404, json: {} })
+  })
+  const response = await p.goto('/#url')
+  const meta = await p.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
+  expect(meta).toContain('connect-src https://rdap.verisign.com')
+  expect(response?.headers()['content-security-policy']).toContain(meta)
+  expect(meta?.match(/connect-src [^;]+/)?.[0]).not.toContain('*')
+  await p
+    .getByLabel('URL or hostname')
+    .fill('https://user:SECRET@staff.example.org/private?k=SECRET#SECRET')
+  await p.getByText('Inspect URL', { exact: true }).click()
+  await p.getByText('Review all lookups').click()
+  await expect(p.locator('.requestList code')).toHaveCount(12)
+  const preview = (await p.locator('.requestList code').allTextContents()).map((s) => s.slice(4))
+  expect(preview).toHaveLength(12)
+  expect(preview.join(' ')).not.toMatch(/SECRET|private|staff|user:/)
+  expect(preview[0]).toBe('https://rdap.publicinterestregistry.org/rdap/domain/example.org')
+  expect(calls).toEqual([])
+  const approve = p.getByText('Approve 12 lookups')
+  await expect(approve).toBeDisabled()
+  await p.getByLabel(/I confirm this domain/).check()
+  await approve.click()
+  const status = p.locator('.registry [role=status]')
+  try {
+    await expect(status).toContainText('Provider rate limit reached')
+    await expect(status).toContainText('No record available')
+    await expect(status).toContainText('NXDOMAIN')
+    await expect(p.locator('.recordDetail').first()).toContainText('Public Interest Registry')
+    await expect(p.locator('.intelligenceCenter')).toContainText('ARIN')
+    await expect(status).toContainText('Timed out after 10 seconds', { timeout: 15000 })
+  } finally {
+    release()
+  }
+  expect(calls.sort()).toEqual(preview.sort())
+  await expect(approve).toBeDisabled()
+  if (browserName === 'chromium') {
+    for (const width of [1440, 390]) {
+      await p.setViewportSize({ width, height: 900 })
+      await p.locator('main').evaluate((el) => el.scrollTo(0, 0))
+      expect(await p.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+      await p.screenshot({ path: info.outputPath('dashboard-' + width + '.png') })
+    }
+  }
+  await p.getByLabel('Intelligence mode').selectOption('local')
+  await p
+    .getByLabel('Import IP RDAP JSON')
+    .setInputFiles({
+      name: 'training.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          objectClassName: 'ip network',
+          ipVersion: 'v4',
+          startAddress: '8.8.8.0',
+          endAddress: '8.8.8.255',
+          name: 'Training network',
+        }),
+      ),
+    })
+  await expect(p.locator('.intelligenceCenter')).toContainText('Training network')
+  expect(calls).toHaveLength(12)
+})

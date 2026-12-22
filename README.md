@@ -1,10 +1,10 @@
 # Binary Analysis Studio
 
-**BAS 1.5.1** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
+**BAS 1.5.2** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
 
 _Offense by curiosity. Defense by design._
 
-Open [URL Intelligence](docs/URL_INTELLIGENCE.md) at `/#url` and paste an address. The ten investigation views start in Local Only. Development and the opt-in web build offer **Review passive lookups** for registration and certificate records, plus **Review DNS queries** for separately authorised live questions. Choose sources and approve the exact request list. Standard and packaged builds retain local analysis and imports without any online client.
+Open [URL Intelligence](docs/URL_INTELLIGENCE.md) at `/#url` and paste an address. The ten investigation views start in Local Only. The manual Pages workflow stages the opt-in web build. Choose **Review all lookups** for a single preview of passive sources and live DNS, or use **Review passive lookups** for registration and certificate records, plus **Review DNS queries** for live questions only. Choose sources and approve the exact request list. The strict local and offline builds retain local analysis and imports without any online client.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open the loopback address Vite prints. For the production policy, run `npm run build` followed by `npm run preview`. Use HTTPS or localhost for Web Crypto. Opening index.html directly from disk is unsupported. Use only harmless synthetic fixtures for testing. Do not select sensitive files on a development server.
+Open the loopback address Vite prints. For the strict local production policy, run `npm run build` followed by `npm run preview`. Use HTTPS or localhost for Web Crypto. Opening index.html directly from disk is unsupported. Use only harmless synthetic fixtures for testing. Do not select sensitive files on a development server.
 
 To try the domain workspace without contacting a provider, inspect `store.example.com` and use the [synthetic training records](docs/URL_INTELLIGENCE.md#optional-local-records). For the separate online-capable build, see the [mode and privacy guide](docs/URL_INTELLIGENCE.md#choose-a-mode). Live DNS may reach authoritative nameservers. Historical certificates cannot establish current TLS validity.
 

@@ -6,7 +6,7 @@ The [teaching CPU](docs/TEACHING_CPU.md) uses a separate worker that accepts onl
 
 ## Production controls
 
-Standard web and offline HTML include a restrictive meta Content Security Policy before scripts and stylesheet imports. The [optional web build](docs/URL_INTELLIGENCE.md) allows document connections only to `https://rdap.verisign.com`, `https://api.certspotter.com` and `https://dns.google`. Its worker remains restricted in preview. The approval view is loaded on demand, with an explicit request list, response validation, cancellation and no redirects. Development also exposes these controls for synthetic tests. The standard deployment and offline bundles exclude the online adapter.
+Strict local and offline HTML include a restrictive meta Content Security Policy before scripts and stylesheet imports. The [Pages web build](docs/URL_INTELLIGENCE.md) derives its document connection policy from the same [fixed HTTPS origins](src/security/providers.ts) as the registry, CT and DNS adapters. IANA data is pinned locally. Remote referrals and DNS answers cannot add destinations. Its worker remains restricted in preview. The approval view is loaded on demand, with an explicit request list, response validation, cancellation and no redirects. Development also exposes these controls for synthetic tests. Strict local and offline bundles exclude the online adapter.
 
 | Directive | Reason |
 | --- | --- |
@@ -15,7 +15,7 @@ Standard web and offline HTML include a restrictive meta Content Security Policy
 | style-src 'self' | Load built CSS without inline style permission |
 | worker-src 'self' | Load the compiled same-origin analysis worker |
 | img-src 'self' | Local logo and favicon |
-| connect-src 'none' | Deny document fetch, XHR, sockets and beacon connections |
+| connect-src 'none' | In local and offline editions deny document fetch, XHR, sockets and beacon connections |
 | base-uri 'none', form-action 'none', object-src 'none' | Reject base changes, form submissions and embedded plug-ins |
 
 A no-referrer meta policy limits referrer disclosure. Development HMR uses Vite’s own server without the production meta policy. Verify the built output. A document meta policy cannot supply all HTTP response protections, constrain top-level navigation, prevent origin compromise or automatically impose a worker response policy. Worker source contains no network operations. The optional mentor accepts only an explicit question and returns a fixed topic identifier or no match. The worker verifies its example corpus against a pinned digest. This cannot protect against replacement of the application itself. See [deployment](DEPLOYMENT.md).

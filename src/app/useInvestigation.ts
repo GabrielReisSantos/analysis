@@ -1,5 +1,4 @@
-import { inspectUrl, type UrlReview } from '../engines/url'
-import type { Origin } from '../engines/decoder'
+import { inspectUrl, type UrlReview, type UrlOrigin } from '../engines/url'
 import { useState } from 'react'
 import { limits } from '../security/policy'
 import { blank, type Draft } from '../engines/decoder'
@@ -19,7 +18,7 @@ export function useInvestigation(notice: (text: string) => void) {
     [active, activate] = useState(false),
     [events, log] = useState<Activity[]>([])
   const [url, setUrl] = useState<UrlReview>()
-  function inspect(original: string, origin?: Origin) {
+  function inspect(original: string, origin?: UrlOrigin) {
     try {
       const result = inspectUrl(original)
       setUrl({ id: uid(), inspected: now(), original, origin, result })

@@ -508,6 +508,23 @@ dialog [aria-selected='true'] {
 .passive label {
   min-width: 0;
 }
+.registry > div + div > h3 {
+  margin-top: 16px;
+}
+.registry [role='status'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 6px;
+}
+.registry [role='status'] p {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-radius: var(--r);
+}
+.registry [role='status']:not(:empty) {
+  margin-top: 12px;
+}
 .registry > code {
   display: block;
   color: var(--cyan);
