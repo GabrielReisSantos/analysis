@@ -1,3 +1,4 @@
+import { staticReference } from '../fixtures/static-reference'
 import { test, expect, type Page } from '../browser'
 import { peFixture } from '../fixtures/formats'
 
@@ -223,4 +224,219 @@ test('control flow selects and exports bounded static blocks', async ({ page, br
   await button(page, 'Show selected instruction').click()
   await expect(page.locator('.re-details')).toContainText('0x40100F')
   await expect(page.locator('button.re-line[aria-pressed=true]')).toContainText('ret')
+})
+
+test('call graph focuses callers and callees, filters, bookmarks and returns to code', async ({
+  page,
+  browserName,
+}, info) => {
+  await page.goto('/#reverse')
+  await button(page, 'Try call example').click()
+  await expect(page.locator('.re-details')).toContainText('call')
+  await button(page, 'Call Graph').click()
+  const graph = page.getByRole('group', { name: 'Call graph' })
+  await expect(graph.getByRole('button')).toHaveCount(2)
+  await button(page, 'Collapse').click()
+  await expect(graph.getByRole('button')).toHaveCount(1)
+  await button(page, 'Expand').click()
+  await page.getByLabel('Depth').selectOption('1')
+  await page.getByLabel('Relationship filter').selectOption('Unresolved')
+  await expect(graph.getByRole('button')).toHaveCount(1)
+  await page.getByLabel('Relationship filter').selectOption('Direct')
+  await button(page, 'Bookmark edge').click()
+  await expect(button(page, 'Saved')).toBeDisabled()
+  await graph.getByRole('button', { name: /Call target/ }).click()
+  await button(page, 'Focus here').click()
+  await expect(page.locator('.re-relationships')).toContainText('Incoming')
+  if (browserName === 'chromium') await page.screenshot({ path: info.outputPath('calls.png') })
+  await page.getByLabel('Search call nodes').fill('Image')
+  await page.getByLabel('Focus function').selectOption({ index: 1 })
+  await expect(page.locator('.re-relationships')).toContainText('Outgoing')
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await button(page, 'Call site').click()
+  await expect(page.locator('.re-details')).toContainText('0x401000')
+})
+
+test('pseudocode synchronizes the compiled loop and rejects unrelated inputs', async ({
+  page,
+  browserName,
+}, info) => {
+  await page.goto('/#reverse')
+  await button(page, 'Try loop example').click()
+  await expect(page.locator('.re-details')).toContainText('lea eax')
+  await button(page, 'Pseudocode').click()
+  const panel = page.locator('.re-pseudo')
+  await expect(panel).toContainText('educational interpretation')
+  await button(page, 'if total > 5:').click()
+  await expect(panel.locator('button[aria-pressed=true]')).toHaveCount(3)
+  await expect(panel.locator('.hint')).toContainText('unsigned JBE')
+  await panel.getByRole('button', { name: /0x401015 · jne/ }).click()
+  await expect(button(page, 'until n == 0')).toHaveAttribute('aria-pressed', 'true')
+  if (browserName === 'chromium') await page.screenshot({ path: info.outputPath('pseudo.png') })
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await button(page, 'Show selected instruction').click()
+  await expect(page.locator('.re-details')).toContainText('0x401015')
+  await page.reload()
+  await button(page, 'Try arithmetic example').click()
+  await expect(page.locator('.re-details')).toContainText('mov eax')
+  await button(page, 'Pseudocode').click()
+  await expect(page.locator('main')).toContainText('Pseudocode unavailable')
+  await expect(panel).toHaveCount(0)
+})
+
+test('mentor separates static evidence, optional topic suggestions and draft feedback', async ({
+  page,
+  browserName,
+}, info) => {
+  await lesson(page)
+  await button(page, 'Analysis Mentor').click()
+  const panel = page.locator('.re-mentor')
+  await expect(panel).toContainText('Copy the source')
+  await page.getByRole('combobox', { name: 'Lesson' }).selectOption('Function')
+  await expect(panel).toContainText('Linear estimate')
+  await page.getByRole('combobox', { name: 'Lesson' }).selectOption('Control flow')
+  await expect(panel).toContainText('3 of 3 blocks')
+  await panel.locator('summary').first().click()
+  await button(page, 'Check WebGPU').click()
+  await expect(panel).not.toContainText('Unchecked')
+  await panel.locator('summary').first().click()
+  await button(page, 'Approve model download').click()
+  await page.getByLabel('Question for the local model').fill('Which flags are affected?')
+  await button(page, 'Suggest lesson').click()
+  await expect(panel).toContainText('AI suggestion · Registers and flags')
+  await expect(panel).toContainText('No runtime values')
+  if (browserName === 'chromium') await page.screenshot({ path: info.outputPath('mentor.png') })
+  await button(page, 'Remove model').click()
+  await expect(page.locator('footer')).toContainText('0 workers')
+  await page.getByRole('combobox', { name: 'Lesson' }).selectOption('Observation review')
+  await page.getByLabel('Draft observation').fill('This definitely calls a malicious function')
+  await button(page, 'Check draft').click()
+  await expect(panel).toContainText('not decoded as a call')
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  if (browserName === 'chromium') await page.screenshot({ path: info.outputPath('mentor-mobile.png') })
+  await button(page, 'Show in assembly').click()
+  await expect(page.locator('.re-details')).toContainText('mov eax')
+})
+test('mentor load can be cancelled while the worker is pending', async ({ page }) => {
+  await lesson(page)
+  await page.evaluate(() => {
+    const RealWorker = window.Worker
+    window.Worker = class extends RealWorker {
+      override postMessage() {
+        /* hold the request until termination */
+      }
+    }
+  })
+  await button(page, 'Analysis Mentor').click()
+  await button(page, 'Approve model download').click()
+  await button(page, 'Cancel and remove model').click()
+  await expect(button(page, 'Approve model download')).toBeVisible()
+  await expect(page.locator('footer')).toContainText('0 workers')
+})
+
+test('static candidate keeps reference addresses and keyboard navigation at narrow widths', async ({
+  page,
+  browserName,
+}, info) => {
+  await page.goto('/#reverse')
+  await page.getByLabel('Open local file').setInputFiles({
+    name: 'counter.elf',
+    buffer: staticReference('ELF', false),
+    mimeType: 'application/octet-stream',
+  })
+  await expect(page.locator('button.re-line')).toHaveCount(8)
+  await button(page, 'Overview').press('Enter')
+  await expect(page.locator('.re-overview')).toContainText('File 0x280 · VA 0x8048000')
+  await expect(page.locator('.re-overview')).toContainText('1 inferred call target')
+  await button(page, 'Disassemble at 0x8048000').press('Enter')
+  await expect(page.locator('button.re-line')).toHaveCount(8)
+  await page.locator('button.re-line').first().press('ArrowDown')
+  await expect(page.locator('button.re-line').nth(1)).toBeFocused()
+  await expect(page.locator('.re-details')).toContainText('0x282')
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 820 })
+    for (const name of [
+      'Overview',
+      'Functions',
+      'Cross-References',
+      'Control Flow',
+      'Call Graph',
+      'Pseudocode',
+      'Analysis Mentor',
+      'Disassembly',
+    ]) {
+      const tab = button(page, name)
+      await tab.press('Enter')
+      await expect(tab).toHaveAttribute('aria-pressed', 'true')
+      expect(
+        await page.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        name,
+      ).toBe(true)
+      await expect(page.locator('main').getByRole('button', { name: '', exact: true })).toHaveCount(0)
+      if (browserName === 'chromium' && name === 'Overview')
+        await page.screenshot({ path: info.outputPath('overview-' + width + '.png') })
+    }
+  }
+})
+
+test('teaching CPU steps, stops before a breakpoint, compares frames and resets', async ({
+  page,
+  browserName,
+}, info) => {
+  await page.goto('/#emulator')
+  const main = page.locator('main')
+  await page.getByLabel('Breakpoint at 3').check()
+  await button(page, 'Step').press('Enter')
+  await expect(main).toContainText('Paused · 1 / 64')
+  await button(page, 'Run').click()
+  await expect(main).toContainText('Breakpoint · 3 / 64')
+  await expect(page.locator('.cpu-values')).toContainText('250 → 0')
+  await expect(main).toContainText('Carry 1')
+  await expect(main).toContainText('250 ← top')
+  await expect(button(page, 'Run')).toBeDisabled()
+  if (browserName === 'chromium') await page.screenshot({ path: info.outputPath('cpu.png') })
+  await button(page, 'Step').click()
+  await expect(main).toContainText('Paused · 4 / 64')
+  await button(page, 'Run').click()
+  await expect(main).toContainText('Halted · 6 / 64')
+  await expect(page.locator('.cpu-memory code').nth(2)).toContainText('FA')
+  await page.locator('.cpu-history button').last().click()
+  await expect(main).toContainText('History snapshot · Step 1')
+  await expect(page.locator('.cpu-memory code').nth(2)).toContainText('00')
+  await button(page, 'Return to latest').click()
+  await expect(main).toContainText('CPU state · Step 6')
+  await button(page, 'Reset exercise').click()
+  await expect(main).toContainText('No instructions yet')
+  await expect(page.getByLabel('Breakpoint at 3')).not.toBeChecked()
+  await expect(page.locator('footer')).toContainText('0 workers')
+})
+test('teaching CPU can pause and switch exercises on mobile', async ({ page, browserName }, info) => {
+  await page.goto('/#reverse')
+  await page.locator('main a[href="#emulator"]').click()
+  await page.getByRole('combobox', { name: 'Guided exercise' }).selectOption('2')
+  await button(page, 'Run').click()
+  await expect(page.locator('main')).toContainText('Running')
+  await button(page, 'Pause').click()
+  await expect(page.locator('main')).toContainText('Paused')
+  await page.getByRole('combobox', { name: 'Guided exercise' }).selectOption('1')
+  await page.setViewportSize({ width: 320, height: 820 })
+  await button(page, 'Run').click()
+  await expect(page.locator('main')).toContainText('Halted · 13', { timeout: 10000 })
+  await expect(page.locator('.cpu-memory code').nth(4)).toContainText('06')
+  expect(await page.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  if (browserName === 'chromium') await page.screenshot({ path: info.outputPath('cpu-mobile.png') })
+})
+
+test('teaching CPU budget ends the long exercise and releases the worker', async ({ page }) => {
+  await page.goto('/#emulator')
+  await page.getByRole('combobox', { name: 'Guided exercise' }).selectOption('2')
+  await button(page, 'Run').click()
+  await expect(page.locator('main')).toContainText('Instruction limit · 64 / 64', { timeout: 26000 })
+  await expect(page.locator('.cpu-history button')).toHaveCount(64)
+  await expect(button(page, 'Step')).toBeDisabled()
+  await expect(page.locator('footer')).toContainText('0 workers')
+  await expect.poll(() => page.workers().length).toBe(0)
 })

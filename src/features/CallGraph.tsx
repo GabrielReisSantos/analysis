@@ -24,6 +24,14 @@ export function CallGraph({
   const [root, focus] = useState(
     () =>
       [...index.nodes.values()].find((n) => n.offset === w.selected.offset)?.id ??
+      index.edges.find((e) => e.link.from.offset === w.selected.offset)?.from ??
+      [...index.nodes.values()].find(
+        (n) =>
+          n.offset !== undefined &&
+          n.record?.extent &&
+          n.offset <= w.selected.offset &&
+          w.selected.offset < n.offset + n.record.extent.size,
+      )?.id ??
       index.edges[0]?.from ??
       index.nodes.keys().next().value ??
       '',
@@ -76,7 +84,7 @@ export function CallGraph({
           </option>
           {shown.map((n) => (
             <option key={n.id} value={n.id}>
-              {n.name} · {n.va === undefined ? n.kind : address(n.va)}
+              {n.name} · {n.va === undefined || n.kind === 'Candidate' ? n.kind : address(n.va)}
             </option>
           ))}
         </select>

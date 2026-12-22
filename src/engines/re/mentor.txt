@@ -1,0 +1,48 @@
+Instruction|What does this instruction do
+Instruction|Explain the mnemonic and operands
+Instruction|Meaning of this opcode or operation
+Instruction|How does mov copy a value
+Instruction|How do add sub and cmp work
+Instruction|Which bytes encode this instruction
+Registers and flags|Which registers are read and written
+Registers and flags|How are the flags affected
+Registers and flags|What is the carry flag
+Registers and flags|Does this change eax rax or rsp
+Registers and flags|Explain zero sign overflow and zf cf of
+Registers and flags|Which register stores the result
+Function|Where does this function begin and end
+Function|How many instructions in the procedure
+Function|How is the function boundary estimated
+Function|Is this an entry point or symbol
+Function|How large is this routine
+Function|How is function size inferred
+Control flow|Explain the control flow graph
+Control flow|Which basic blocks are reachable
+Control flow|What happens at the conditional branch
+Control flow|Where does this jump go
+Control flow|Show the possible paths through the cfg
+Control flow|What is fall through
+Cross-references|Which calls reference this address
+Cross-references|Show incoming and outgoing links
+Cross-references|Explain cross references and xrefs
+Cross-references|Who calls this function
+Cross-references|What data is referenced here
+Cross-references|Which caller points to this target
+Pseudocode|Explain the pseudocode
+Pseudocode|Can we reconstruct source code
+Pseudocode|What is the loop doing
+Pseudocode|How does this correspond to the original program
+Pseudocode|Translate to a higher level language
+Pseudocode|What does this statement mean
+API purposes|What does this imported API do
+API purposes|Explain the purpose of ReadFile and WriteFile
+API purposes|What is CloseHandle
+API purposes|Explain GetLastError
+API purposes|How are Windows imports used
+API purposes|Which library functions are documented
+Observation review|Review my analyst observation
+Observation review|Is my conclusion supported by evidence
+Observation review|Does this prove malicious intent
+Observation review|Can I say this ran at runtime
+Observation review|How should I document my finding
+Observation review|Is this suspicious or safe

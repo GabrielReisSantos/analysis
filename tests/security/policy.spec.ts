@@ -171,3 +171,40 @@ test('only the decoder worker can compile bundled WebAssembly and it cannot fetc
   ).toBe(true)
   await page.evaluate(() => (window as unknown as { decoderCheck: Worker }).decoderCheck.terminate())
 })
+
+test('teaching CPU worker rejects arbitrary input and has no connection or Wasm permission', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const asset = readdirSync(process.env.BAS_ASSETS ?? 'dist/assets').find((n) =>
+    n.startsWith('teaching.worker-'),
+  )
+  const url = baseURL + '/assets/' + asset
+  const response = await context.request.get(url)
+  expect(response.headers()['content-security-policy']).toBe(headers['Content-Security-Policy'])
+  await page.goto('/#emulator')
+  const ready = page.waitForEvent('worker')
+  expect(
+    await page.evaluate(async (src) => {
+      const w = new Worker(src, { type: 'module' })
+      Object.assign(window, { teachingCheck: w })
+      return new Promise((resolve) => {
+        w.onmessage = (e) => resolve(e.data)
+        w.postMessage({ step: 1, exercise: 0, bytes: new Uint8Array([0]) })
+      })
+    }, url),
+  ).toBeNull()
+  const worker = await ready
+  expect(
+    await worker.evaluate(async () => {
+      try {
+        await fetch('/mark.svg')
+        return false
+      } catch {
+        return true
+      }
+    }),
+  ).toBe(true)
+  await page.evaluate(() => Reflect.get(window, 'teachingCheck').terminate())
+})

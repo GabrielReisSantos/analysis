@@ -2,6 +2,8 @@
 
 This development build supports static inspection and passive record review. Keep the browser updated and use a trusted origin or isolated loopback environment. Follow organizational handling rules. Never use live malware, customer files or real credentials during development. For a security issue, use a private repository security report if available or contact the maintainer privately through gabrielreissantos.com. Share minimum synthetic reproduction steps. Do not post private samples, secrets or evidence in public issues.
 
+The [teaching CPU](docs/TEACHING_CPU.md) uses a separate worker that accepts only an exercise index and the next step number. The emulator has no file, host command or network operations. Normal file selection still opens the static workspace.
+
 ## Production controls
 
 Standard web and offline HTML include a restrictive meta Content Security Policy before scripts and stylesheet imports. The [optional web build](docs/URL_INTELLIGENCE.md) allows document connections only to `https://rdap.verisign.com`, `https://api.certspotter.com` and `https://dns.google`. Its worker remains restricted in preview. The approval view is loaded on demand, with an explicit request list, response validation, cancellation and no redirects. Development also exposes these controls for synthetic tests. The standard deployment and offline bundles exclude the online adapter.
@@ -16,7 +18,7 @@ Standard web and offline HTML include a restrictive meta Content Security Policy
 | connect-src 'none' | Deny document fetch, XHR, sockets and beacon connections |
 | base-uri 'none', form-action 'none', object-src 'none' | Reject base changes, form submissions and embedded plug-ins |
 
-A no-referrer meta policy limits referrer disclosure. Development HMR uses Vite’s own server without the production meta policy. Verify the built output. A document meta policy cannot supply all HTTP response protections, constrain top-level navigation, prevent origin compromise or automatically impose a worker response policy. Worker source contains no network operations. See [deployment](DEPLOYMENT.md).
+A no-referrer meta policy limits referrer disclosure. Development HMR uses Vite’s own server without the production meta policy. Verify the built output. A document meta policy cannot supply all HTTP response protections, constrain top-level navigation, prevent origin compromise or automatically impose a worker response policy. Worker source contains no network operations. The optional mentor accepts only an explicit question and returns a fixed topic identifier or no match. The worker verifies its example corpus against a pinned digest. This cannot protect against replacement of the application itself. See [deployment](DEPLOYMENT.md).
 
 ## Review checklist
 

@@ -77,6 +77,7 @@ export function codeMap(bytes: Uint8Array, structure: Structure): Image | string
     )
       return invalid
     const ceiling = 1n << BigInt(bits)
+    if (pe && base! + entry >= ceiling) return invalid
     const candidates = structure.sections.map((s, i) => {
       const at = table + i * stride
       if (s.offset !== at) throw new RangeError()

@@ -1,6 +1,6 @@
 # Binary Analysis Studio
 
-**BAS 0.7.0** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
+**BAS 1.5.0** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
 
 _Offense by curiosity. Defense by design._
 
@@ -30,6 +30,8 @@ The optional disassembly view uses a pinned local [iced-x86 build](docs/RE_DECOD
 
 ## Reverse Engineering
 
+In **Overview**, inspect mapped sections and enter a linear sweep at a known start. Use arrow keys to select instructions. The **Sections** and **Details** buttons collapse their panels. Address search accepts hexadecimal values. See the [static candidate review](docs/STATIC_CANDIDATE.md) for verification scope.
+
 Open `/#reverse` and choose **Try arithmetic example**, or load a little-endian x86 or x64 PE or ELF image. Only unambiguous executable section bytes qualify. Choose an address space and enter a hexadecimal value. Search filters the current 1,024-instruction window. Use the arrow keys to select a row, follow direct branch targets, or inspect the original bytes in Hex Explorer. Use **Inspect as instructions** there to decode from the selected offset. Save comments with **Bookmark** and review them in Notebook. Linear decoding cannot distinguish embedded data or establish execution. See the [milestones](docs/RE_ROADMAP.md).
 
 Select an instruction to inspect its operand types, explicit and implicit register use, flag effects and memory expressions. Switch **Analyst mode** to **Learning mode** for additional guidance and the register reference. These are documented effects. No runtime values are available.
@@ -39,6 +41,18 @@ In **Functions**, filter declarations and direct-call candidates, sort or search
 **Cross-References** shows direct targets, declared import slots, IP-relative data and string references, and shared byte ranges with findings. Select either endpoint to filter incoming or outgoing links. Jump to inspect the bytes, use the evidence history or bookmark the relationship. Unresolved transfers keep their source without an invented destination.
 
 **Control Flow** draws a bounded graph from the selected start. Follow taken and fall-through edges, select a block to highlight an instruction, or return to the disassembly. Drag or use arrow keys to pan. Fit and zoom change the viewport. SVG export includes the entire modeled graph and may disclose investigation details.
+
+Choose **Try call example** at `/#reverse` and open **Call Graph**. Search and focus on a function, adjust depth, collapse branches or inspect a call site. A bookmarked relationship keeps its original source bytes. The local SVG export can contain symbol names and addresses.
+
+Choose **Try loop example**, then **Pseudocode**. Select a line on either side to inspect the corresponding instructions or interpretation. The [research prototype](docs/RE_PSEUDOCODE.md) supports this exact compiled lesson only.
+
+Open **Analysis Mentor** on a decoded instruction to explore eight local lessons or check a short observation. Approve the optional [question classifier](docs/RE_MENTOR.md) to suggest a lesson. It uses no language model. Remove it or leave the mentor to discard its session.
+
+## Educational Emulator
+
+Open **Educational Emulator** at `/#emulator` or from Reverse Engineering. Choose **Carry and stack**, check line 3 and press **Run**. Compare A before and after the addition. **Step** restores the saved value into B. Choose a history entry to inspect a previous state. **Return to latest** restores the live view. A reset discards the exercise and breakpoints.
+
+This is a separate 8-bit teaching machine with three fixed lessons. It accepts no code or uploaded files. See [limits and worker design](docs/TEACHING_CPU.md).
 
 ## Investigation workflow
 

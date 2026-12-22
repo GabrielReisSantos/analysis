@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.0 • Local development • 2026-12-22
+
+Added a separate [teaching CPU](docs/TEACHING_CPU.md) with three fixed exercises, stepping, pause, breakpoints, register comparisons, flag displays, virtual stack and memory, bounded history and reset. The worker accepts no files or programs.
+
+## 1.0.0 • Local development • 2026-12-22
+
+Prepared an unsigned [static candidate](docs/STATIC_CANDIDATE.md) with an image overview, mapped section navigation, PE entry overflow checks and cross-view reference tests. No production authorization.
+
+## 0.9.0 • Local development • 2026-12-22
+
+Added an optional [local mentor](docs/RE_MENTOR.md) with a consent-gated CPU classifier, observation checklist and separate static guidance. No third-party model or new runtime dependency.
+
+## 0.8.0 • Local development • 2026-12-22
+
+Added a synchronized pseudocode and assembly exercise for an original compiled loop, conditional call and returns. Unrelated or modified inputs remain unsupported.
+
+## 0.7.1 • Local development • 2026-12-22
+
+Added a local call graph with caller and callee navigation, import and unresolved relationship filters, depth controls, bookmarks and SVG export. Added a harmless procedure exercise.
+
 ## 0.7.0 • Local development • 2026-12-21
 
 Added interactive basic blocks, conditional and unconditional branches, static reachability and unresolved exits. Jump between blocks and assembly, pan, zoom, fit or export the graph.

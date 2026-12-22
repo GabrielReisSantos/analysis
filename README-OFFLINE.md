@@ -1,4 +1,4 @@
-# Binary Analysis Studio 0.7.0 · Offline Edition
+# Binary Analysis Studio 1.5.0 · Offline Edition
 
 Gabriel Reis Santos · MIT · **Unsigned development build**. No public release has been approved. Verify the archive before extraction or execution. Read VERIFY.md (in the repository, docs/RELEASE_SIGNING.md) from a trusted copy first. A checksum delivered with an untrusted archive cannot authenticate its author.
 
@@ -10,6 +10,12 @@ Use an already installed, supported Python 3.10 or newer with its standard libra
 
 Choose **Try arithmetic example** under Reverse Engineering to inspect a static x64 exercise. The bundled iced-x86 decoder requires WebAssembly in its dedicated worker. It needs no separate installation or network connection. Other tools remain available if compilation is blocked. Decoding a section does not run its bytes.
 
+Use **Try call example** to explore the call graph. Choose **Try loop example** for the synchronized pseudocode exercise. These teaching records and the graph controls are bundled locally. Pseudocode is available only for the complete, matching loop exercise.
+
+Use **Overview** to inspect mapped sections. Select an instruction and open **Analysis Mentor** for local lessons. Its optional CPU classifier loads only from this package on approval. The model and your question stay in memory until removal or navigation away. You can use every lesson manually.
+
+Open **Educational Emulator** for a separate, local teaching CPU. Choose a built-in exercise and use Step or Run. Check a line to break before it runs. The CPU never receives a file.
+
 ## URL Intelligence
 
 Open URL Intelligence without a binary. Inspect defanged addresses, import matching RDAP and certificate JSON or paste existing records under Evidence. Passive Intelligence is import-only here. Live DNS is excluded. Use ISO timestamps with a timezone. Each file is limited to 1 MiB and each array to 200 certificates. Records stay in memory. Only explicit bookmarks enter the notebook. The bundled Public Suffix List is version 20260129.1928-1. This edition includes no online lookup client.
@@ -17,7 +23,7 @@ Open URL Intelligence without a binary. Inspect defanged addresses, import match
 ## Start and stop
 
 1. After verifying the ZIP, extract into a fresh private directory. Do not mix files from different builds or put evidence or reports in the package. The launcher rejects extra files, even hidden OS metadata. Keep the system's security protections enabled.
-2. Open a terminal in the extracted Binary-Analysis-Studio-v0.7.0 directory. Verify and start as below. The helper scripts perform the same startup check.
+2. Open a terminal in the extracted Binary-Analysis-Studio-v1.5.0 directory. Verify and start as below. The helper scripts perform the same startup check.
 3. Open the exact printed http://127.0.0.1 address, including its automatically allocated port, in a clean browser profile. Leave the terminal open. Do not use file:// or another machine. The address can change on each launch.
 4. Check **Offline Edition** and **Security and Privacy**. Try the built-in synthetic sample. The server supplies static assets to the browser. Selected files stay in the browser. Save any intended exports separately. Clear Session, close the tab and press Ctrl+C in the terminal to stop.
 

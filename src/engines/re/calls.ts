@@ -23,7 +23,7 @@ export function callIndex(records: FunctionRecord[], links: Link[]) {
     const id =
       record.va !== undefined && record.offset !== undefined
         ? 'code-' + record.va
-        : 'symbol-' + record.source.offset
+        : 'symbol-' + record.kind + '-' + record.source.offset + '-' + (record.slot ?? record.va ?? '')
     if (!nodes.has(id) || nodes.get(id)?.kind === 'Entry')
       nodes.set(id, {
         id,
@@ -77,6 +77,7 @@ export function neighborhood(
   filter: string,
   collapsed: ReadonlySet<string>,
 ) {
+  if (!Number.isInteger(depth) || depth < 1 || depth > 4) throw new RangeError('Invalid graph depth')
   const found: CallNode[] = []
   const positions = new Map<string, number>()
   const edges: { from: number; to: number; label: string; relation: Relation }[] = []
@@ -96,7 +97,7 @@ export function neighborhood(
   }
   include(root, 0)
   for (const { id, level } of queue) {
-    if (level >= Math.min(4, depth) || collapsed.has(id)) continue
+    if (level >= depth || collapsed.has(id)) continue
     for (const relation of index.edges) {
       if (
         (relation.from !== id && relation.to !== id) ||

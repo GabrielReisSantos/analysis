@@ -15,7 +15,9 @@ REQUIRED = {
     'PRIVACY.md', 'SECURITY.md', 'VERIFY.md', 'launcher/serve.py', 'start-linux.sh',
     'start-macos.command', 'start-windows.bat', 'app/index.html', 'app/mark.svg',
 }
-PATTERNS = [r'app/assets/index-[\w-]+\.js', r'app/assets/index-[\w-]+\.css',
+PATTERNS = [r'app/assets/teaching\.worker-[\w-]+\.js',
+            r'app/assets/mentor\.worker-[\w-]+\.js',
+            r'app/assets/index-[\w-]+\.js', r'app/assets/index-[\w-]+\.css',
             r'app/assets/analyze\.worker-[\w-]+\.js', r'app/assets/disassemble\.worker-[\w-]+\.js']
 TYPES = {'.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
          '.html': 'text/html; charset=utf-8'}

@@ -4,7 +4,7 @@ export const groups = [
   ['Workspace', 'overview', 'file', 'findings'],
   ['Casework', 'case', 'notebook', 'comparison', 'timeline', 'reports'],
   ['Analysis', 'strings', 'hex', 'entropy', 'structure', 'reverse', 'ioc', 'url', 'decoder'],
-  ['Resources', 'learning', 'docs'],
+  ['Resources', 'learning', 'emulator', 'docs'],
   ['System', 'privacy', 'settings', 'about'],
 ] as const
 export const titles = {
@@ -25,6 +25,7 @@ export const titles = {
   reverse: 'Reverse Engineering',
   ioc: 'IOC Explorer',
   learning: 'Learning Lab',
+  emulator: 'Educational Emulator',
   docs: 'Documentation',
   privacy: 'Security and Privacy',
   settings: 'Settings',

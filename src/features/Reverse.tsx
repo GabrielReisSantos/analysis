@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Workspace } from '../app/model'
 import { References } from './References'
 import { references } from '../engines/re/references'
+import { Mentor } from './Mentor'
+import { Pseudocode } from './Pseudocode'
 import { CallGraph } from './CallGraph'
 import { ControlFlow } from './ControlFlow'
 import { Functions } from './Functions'
@@ -27,6 +29,7 @@ type Props = { w: Workspace; activity: (running: boolean) => void }
 const text = (row: Row) => [row.mnemonic, row.operands].filter(Boolean).join(' ')
 const raw = (bytes: Uint8Array, s: Span) => bytesHex(bytes.subarray(s.offset, s.offset + s.size))
 const pageSize = 32
+const countLabel = (n: number, name: string) => n + ' ' + name + (n === 1 ? '' : 's')
 
 export function Reverse({ w, activity }: Props) {
   const { bytes, structure } = w.data
@@ -41,6 +44,7 @@ export function Reverse({ w, activity }: Props) {
           </code>
         )}
         <div className="spacer" />
+        <a href="#emulator">Educational Emulator</a>
         <a href="#structure">File Structure</a>
       </div>
       {typeof image === 'string' ? (
@@ -74,7 +78,14 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
   const [selected, select] = useState(0)
   const [retry, restart] = useState(0)
   const [view, setView] = useState<
-    'Disassembly' | 'Functions' | 'Cross-References' | 'Control Flow' | 'Call Graph'
+    | 'Overview'
+    | 'Disassembly'
+    | 'Functions'
+    | 'Cross-References'
+    | 'Control Flow'
+    | 'Call Graph'
+    | 'Pseudocode'
+    | 'Analysis Mentor'
   >('Disassembly')
   const index = useMemo(
     () => functions(image, w.data.structure, result?.rows ?? [], w.data.strings.rows),
@@ -82,7 +93,7 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
   )
   const edges = useMemo(
     () =>
-      view === 'Cross-References' || view === 'Call Graph'
+      view === 'Cross-References' || view === 'Call Graph' || view === 'Analysis Mentor'
         ? references(image, result?.rows ?? [], index, w.data.strings.rows, w.findings)
         : undefined,
     [view, image, result, index, w.data.strings.rows, w.findings],
@@ -143,10 +154,19 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
     select(row.offset)
     sync({ offset: row.offset, size: row.size })
   }
+  function openInstruction(row: Row) {
+    choose(row)
+    filter('')
+    show(Math.floor(Math.max(0, rows.indexOf(row)) / pageSize))
+    setView('Disassembly')
+  }
   const end = section ? section.offset + section.size : 0
   return (
     <>
       <div className="tools tabs">
+        <button aria-pressed={view === 'Overview'} onClick={() => setView('Overview')}>
+          Overview
+        </button>
         <button aria-pressed={view === 'Disassembly'} onClick={() => setView('Disassembly')}>
           Disassembly
         </button>
@@ -178,6 +198,20 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
         >
           Call Graph
         </button>
+        <button
+          aria-pressed={view === 'Pseudocode'}
+          disabled={status === 'Decoding'}
+          onClick={() => setView('Pseudocode')}
+        >
+          Pseudocode
+        </button>
+        <button
+          aria-pressed={view === 'Analysis Mentor'}
+          disabled={!active}
+          onClick={() => setView('Analysis Mentor')}
+        >
+          Analysis Mentor
+        </button>
         {view === 'Disassembly' && (
           <>
             <button aria-pressed={left} onClick={() => toggleLeft(!left)}>
@@ -200,6 +234,7 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
         {entry && <button onClick={() => visit(entry.offset)}>Entry point</button>}
         <div className="spacer" />
         <form
+          className="re-address"
           onSubmit={(e) => {
             e.preventDefault()
             const n = parseAddress(target)
@@ -242,7 +277,60 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
           relocate it.
         </p>
       )}
-      {view === 'Call Graph' && edges ? (
+      {view === 'Overview' ? (
+        <section className="panel re-overview">
+          <h2>Image overview</h2>
+          <p>
+            {image.format} · {image.bits}-bit ·{' '}
+            {countLabel(image.sections.length, 'eligible code section')} · {image.excluded} excluded
+          </p>
+          <p>
+            Entry VA ·{' '}
+            {image.entry === undefined
+              ? 'Unspecified'
+              : address(image.entry) + (entry ? '' : ' (unmapped)')}
+          </p>
+          <p>
+            {countLabel(rows.length, 'decoded instruction')} in this window ·{' '}
+            {countLabel(index.filter((f) => f.kind === 'Candidate').length, 'inferred call target')} ·{' '}
+            {countLabel(index.filter((f) => f.kind === 'Import').length, 'import record')}
+          </p>
+          <h3>Mapped sections</h3>
+          <p>
+            Choose an executable section to start a new linear sweep. Other mapped ranges provide data
+            context. Declarations do not establish which bytes run.
+          </p>
+          {image.mapped.map((s) => (
+            <div className="tools" key={s.offset}>
+              <bdi>{s.name}</bdi>
+              <code>
+                File {address(s.offset)} · VA {address(s.va)} · {s.size.toLocaleString()} B
+              </code>
+              {image.sections.includes(s) ? (
+                <button onClick={() => visit(s.offset)}>Disassemble at {address(s.va)}</button>
+              ) : (
+                <button onClick={() => w.jump(s)}>Inspect bytes at {address(s.offset)}</button>
+              )}
+            </div>
+          ))}
+        </section>
+      ) : view === 'Analysis Mentor' && active && edges ? (
+        <Mentor
+          key={active.offset}
+          activity={activity}
+          open={() => openInstruction(active)}
+          learning={w.learning}
+          context={{ bytes, active, rows, records: index, ...edges }}
+        />
+      ) : view === 'Pseudocode' ? (
+        <Pseudocode
+          bytes={w.data.bytes}
+          rows={rows}
+          active={active}
+          choose={choose}
+          open={openInstruction}
+        />
+      ) : view === 'Call Graph' && edges ? (
         <CallGraph w={w} records={index} {...edges} visit={visit} />
       ) : view === 'Control Flow' ? (
         <ControlFlow
@@ -250,19 +338,7 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
           rows={rows}
           active={active}
           choose={choose}
-          open={(row) => {
-            choose(row)
-            filter('')
-            show(
-              Math.floor(
-                Math.max(
-                  0,
-                  rows.findIndex((r) => r === row),
-                ) / pageSize,
-              ),
-            )
-            setView('Disassembly')
-          }}
+          open={openInstruction}
         />
       ) : edges ? (
         <References w={w} {...edges} visit={visit} />

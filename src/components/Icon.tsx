@@ -1,4 +1,5 @@
 const paths = {
+  emulator: 'M3 4h18v16H3z M9 8l6 4-6 4z',
   reverse: 'M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5',
   url:'M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2 M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
   case: 'M3 7h18v13H3z M9 7V4h6v3 M3 12h18 M10 12v2h4v-2',

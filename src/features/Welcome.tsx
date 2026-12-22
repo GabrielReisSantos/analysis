@@ -11,7 +11,9 @@ export function Welcome({
   demo,
   page,
   procedure,
+  count,
 }: {
+  count: () => void
   procedure: () => void
   page: Page
   choose: () => void
@@ -39,7 +41,7 @@ export function Welcome({
         <p>
           Any file type <span>•</span> Up to 32 MiB
         </p>
-        <div className="actions">
+        <div className={page === 'reverse' ? 'actions re-examples' : 'actions'}>
           <button className="primary" onClick={choose}>
             <Icon name="folder" size={19} />
             Choose File
@@ -49,6 +51,7 @@ export function Welcome({
             {page === 'reverse' ? 'Try arithmetic example' : 'Try Sample'}
           </button>
           {page === 'reverse' && <button onClick={procedure}>Try call example</button>}
+          {page === 'reverse' && <button onClick={count}>Try loop example</button>}
         </div>
       </div>
       <div className="assurance">
@@ -56,6 +59,7 @@ export function Welcome({
         Your files stay on this device. No uploads or tracking.
       </div>
       <div className="shortcuts">
+        {page === 'reverse' && <a href="#emulator">Educational Emulator</a>}
         <a href="#learning">
           <em>
             <Icon name="learning" size={23} />
@@ -323,8 +327,9 @@ export function Resources({
           <p>Show educational explanations with each tool. Preferences last for this session only.</p>
           <h2>Analysis Mentor</h2>
           <p>
-            Built-in guidance is available through Learning mode. External providers and local language
-            models are unavailable in this build.
+            Select a decoded instruction in Reverse Engineering and open Analysis Mentor for local
+            lessons. The optional question classifier runs in memory. No external AI or language model
+            is used.
           </p>
           <a href="#privacy">Review privacy controls</a>
         </>

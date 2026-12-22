@@ -1,6 +1,7 @@
 import { build, resetDiagnostics } from '../security/network'
+import { Emulator } from '../features/Emulator'
 import { Reverse } from '../features/Reverse'
-import { arithmeticLesson } from './lesson'
+import { arithmeticLesson, countLesson } from './lesson'
 import { StructureView } from '../features/StructureView'
 import { Case, Timeline } from '../features/Case'
 import { Notebook } from '../features/Notebook'
@@ -92,8 +93,8 @@ function Session({ clear }: { clear: () => void }) {
         ? 'Entropy'
         : (titles[page] as Source)
   const bookmark = (span: Span) => bookmarks.find((b) => b.module === source && same(b, span))
-  const [disassembling, setDisassembling] = useState(false)
-  const workers = Number(!!busy) + Number(!!comparing) + Number(disassembling)
+  const [workspaceWorker, setWorkspaceWorker] = useState(false)
+  const workers = Number(!!busy) + Number(!!comparing) + Number(workspaceWorker)
   const [since] = useState(Date.now)
   const input = useRef<HTMLInputElement>(null),
     main = useRef<HTMLElement>(null)
@@ -261,6 +262,7 @@ function Session({ clear }: { clear: () => void }) {
       (file ||
         [
           'learning',
+          'emulator',
           'docs',
           'privacy',
           'settings',
@@ -468,6 +470,7 @@ function Session({ clear }: { clear: () => void }) {
         }
       : undefined
   function view() {
+    if (page === 'emulator') return <Emulator activity={setWorkspaceWorker} learning={learning} />
     if (page === 'case')
       return (
         <Case
@@ -537,6 +540,7 @@ function Session({ clear }: { clear: () => void }) {
       return busy ? null : (
         <Welcome
           procedure={() => open(arithmeticLesson(true))}
+          count={() => open(countLesson())}
           {...{ choose, demo: page === 'reverse' ? () => open(arithmeticLesson()) : demo, page }}
         />
       )
@@ -553,7 +557,7 @@ function Session({ clear }: { clear: () => void }) {
       case 'hex':
         return <Hex w={w} />
       case 'reverse':
-        return <Reverse key={hash(w.data)} w={w} activity={setDisassembling} />
+        return <Reverse key={hash(w.data)} w={w} activity={setWorkspaceWorker} />
       case 'structure':
         return <StructureView w={w} />
       case 'entropy':
@@ -774,7 +778,7 @@ function Session({ clear }: { clear: () => void }) {
         <div className="spacer" />
         <span>
           <Icon name="cpu" size={15} />
-          {workers} workers
+          {workers} {workers === 1 ? 'worker' : 'workers'}
         </span>
         <span>External AI off</span>
         <span className="green">

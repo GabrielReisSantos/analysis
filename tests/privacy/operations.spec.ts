@@ -308,3 +308,95 @@ test('the local decoder reads a bounded exercise without transfers or persistent
   await expect(p.locator('.re-details')).toContainText('mov eax')
   await expect(p.locator('footer')).toContainText('0 workers')
 })
+
+test('call graph selection and export remain local', async ({ monitored: p }) => {
+  await nav(p, 'reverse')
+  await p.getByRole('button', { name: 'Try call example' }).click()
+  await expect(p.locator('.re-details')).toContainText('call')
+  await p.getByRole('button', { name: 'Call Graph', exact: true }).click()
+  const pending = p.waitForEvent('download')
+  await p.getByRole('button', { name: 'Export SVG' }).click()
+  const data = await (await pending).createReadStream()
+  const parts: Buffer[] = []
+  for await (const part of data) parts.push(part)
+  const svg = Buffer.concat(parts).toString()
+  expect(svg).toContain('Call target')
+  expect(svg).not.toMatch(/<script|<image|<foreignObject|href=|onload=/i)
+})
+
+test('pseudocode exercise remains local and does not outlive Clear Session', async ({
+  monitored: p,
+}) => {
+  await nav(p, 'reverse')
+  await p.getByText('Try loop example').click()
+  await expect(p.locator('.re-details')).toContainText('lea eax')
+  await p.getByRole('button', { name: 'Pseudocode', exact: true }).click()
+  await expect(p.locator('.re-pseudo')).toContainText('plus_three')
+  p.once('dialog', (d) => d.accept())
+  await p.locator('header').getByLabel('Clear Session').click()
+  await expect(p.locator('main')).not.toContainText('plus_three')
+  await expect(p.locator('footer')).toContainText('0 workers')
+})
+
+test('mentor requires consent, sends only a question locally and forgets it on clear', async ({
+  monitored: p,
+}) => {
+  const requests: string[] = []
+  p.context().on('request', (r) => {
+    if (r.url().includes('mentor.worker-')) requests.push(r.url())
+  })
+  await nav(p, 'reverse')
+  await p.getByText('Try arithmetic example').click()
+  await expect(p.locator('.re-details')).toContainText('mov eax')
+  await p.getByLabel('Analyst comment').fill('private-marker')
+  await p.getByRole('button', { name: 'Bookmark', exact: true }).click()
+  await p.getByRole('button', { name: 'Analysis Mentor' }).click()
+  await expect(p.locator('.re-mentor')).toContainText('Observed bytes')
+  expect(requests).toEqual([])
+  await p.evaluate(() => {
+    const send = Worker.prototype.postMessage
+    const sent: unknown[] = []
+    Object.assign(window, { sent })
+    Worker.prototype.postMessage = function (data: unknown) {
+      sent.push(data)
+      send.call(this, data, {})
+    }
+  })
+  await p.getByText('Approve model download').click()
+  await p.getByLabel('Question for the local model').fill('Explain the loop')
+  await p.getByText('Suggest lesson').click()
+  await expect(p.locator('.re-mentor')).toContainText('AI suggestion · Pseudocode')
+  expect(requests).toHaveLength(1)
+  expect(await p.evaluate(() => Reflect.get(window, 'sent'))).toEqual([
+    { type: 'load', digest: expect.stringMatching(/^[0-9a-f]{64}$/) },
+    { type: 'ask', question: 'Explain the loop' },
+  ])
+  p.once('dialog', (d) => d.accept())
+  await p.locator('header').getByLabel('Clear Session').click()
+  await expect(p.locator('footer')).toContainText('0 workers')
+  await expect(p.locator('.re-mentor')).toHaveCount(0)
+})
+
+test('teaching CPU never receives a loaded file and clear terminates its worker', async ({
+  monitored: p,
+}) => {
+  await load(p)
+  await p.evaluate(() => {
+    const send = Worker.prototype.postMessage
+    const sent: unknown[] = []
+    Object.assign(window, { sent })
+    Worker.prototype.postMessage = function (data: unknown) {
+      sent.push(data)
+      send.call(this, data, {})
+    }
+  })
+  await nav(p, 'emulator')
+  await p.getByRole('button', { name: 'Step', exact: true }).click()
+  await expect(p.locator('main')).toContainText('Paused · 1')
+  expect(await p.evaluate(() => Reflect.get(window, 'sent'))).toEqual([{ exercise: 0, step: 1 }])
+  await expect(p.locator('.cpu-grid')).not.toContainText('private-marker')
+  p.once('dialog', (d) => d.accept())
+  await p.locator('header').getByLabel('Clear Session').click()
+  await expect(p.locator('footer')).toContainText('0 workers')
+  await expect.poll(() => p.workers().length).toBe(0)
+})

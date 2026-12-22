@@ -1,6 +1,6 @@
 # Dependency policy and review
 
-Direct production packages are React, React DOM and iced-x86. The disassembly worker uses a pinned local decoder. No remote runtime, AI SDK or model is required. The npm lockfile pins the full graph with integrity hashes. The project configuration disables lifecycle scripts and saves exact versions.
+Direct production packages are React, React DOM and iced-x86. The disassembly worker uses a pinned local decoder. No remote runtime, AI SDK or model is required. The optional [mentor](docs/RE_MENTOR.md) uses original data and code with no additional packages. The npm lockfile pins the full graph with integrity hashes. The project configuration disables lifecycle scripts and saves exact versions.
 
 On 2026-12-21 the implementation review checked the official npm registry for repository identity, recent package updates, licensing, installation hooks and peer requirements. Direct versions are in package.json. The following list groups packages by publisher or upstream.
 
@@ -31,6 +31,10 @@ See the [versioned dependency table](docs/SUPPLY_CHAIN_REVIEW.md). Generate the 
 ## Local URL data
 
 The complete [Public Suffix List](https://publicsuffix.org/list/) is bundled from the installed publicsuffix 20260129.1928-1 snapshot. The source in `src/data/public_suffix_list.dat` has SHA-256 `f3604fee29f4a2234547ca068da1e4c6a1c480418f1c418d4b4040633be501b4`. Its [MPL 2.0](src/data/MPL-2.0.txt) applies to that data. The build removes non-rule comments and groups consecutive rules with shared suffixes. A regression check compares every reconstructed rule and the private boundary in order. Original list and license are included in offline notices. No npm dependency or runtime updater was added. Review and pin replacement snapshots manually.
+
+## Reconstruction research
+
+The [pseudocode review](docs/RE_PSEUDOCODE.md) evaluated Ghidra, angr and RetDec. The bounded exercise reuses the approved decoder and adds no dependencies.
 
 ## Local disassembler
 
