@@ -9,17 +9,25 @@ import { Pager } from '../components/common'
 export function Functions({
   w,
   records,
-  visit,
+  locate,
 }: {
   w: Workspace
   records: FunctionRecord[]
-  visit: (offset: number) => void
+  locate: (offset: number, open?: boolean) => void
 }) {
   const [query, search] = useState(''),
     [kind, filter] = useState('All'),
     [sort, order] = useState('Address')
   const [page, show] = useState(0),
-    [choice, pick] = useState<FunctionRecord>()
+    [choice, pick] = useState<FunctionRecord | undefined>(() =>
+      records.find(
+        (f) =>
+          f.offset !== undefined &&
+          f.extent &&
+          f.offset <= w.selected.offset &&
+          w.selected.offset < f.offset + f.extent.size,
+      ),
+    )
   const notes = useMemo(
     () =>
       new Map(w.bookmarks.filter((b) => b.module === 'Function Explorer').map((b) => [b.offset, b])),
@@ -102,7 +110,10 @@ export function Functions({
                 className="re-function"
                 key={f.kind + '-' + f.source.offset + '-' + records.indexOf(f)}
                 aria-pressed={active === f}
-                onClick={() => pick(f)}
+                onClick={() => {
+                  pick(f)
+                  if (f.offset !== undefined) locate(f.offset)
+                }}
               >
                 <span>{f.kind}</span>
                 <bdi>{mark && same(mark, f.source) ? mark.label : f.name}</bdi>
@@ -113,7 +124,14 @@ export function Functions({
           {!visible.length && <p>No matching declarations or candidates.</p>}
           {values.length > 20 && <Pager page={page} size={20} total={values.length} set={show} />}
         </div>
-        {active && <FunctionDetails key={records.indexOf(active)} w={w} f={active} visit={visit} />}
+        {active && (
+          <FunctionDetails
+            key={records.indexOf(active)}
+            w={w}
+            f={active}
+            visit={(at) => locate(at, true)}
+          />
+        )}
       </div>
     </section>
   )

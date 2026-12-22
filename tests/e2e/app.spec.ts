@@ -2,7 +2,8 @@ import { titles, type Page as Route } from '../../src/app/model'
 import { test, expect, type Page } from '../browser'
 const nav = (page: Page, id: string) => page.locator('nav a[href="#' + id + '"]').click()
 const load = async (p: Page) => {
-  await p.getByText('Try Sample').click()
+  await p.getByRole('button', { name: 'Sample Library' }).click()
+  await p.getByRole('button', { name: 'Start Analysis' }).click()
   await expect(p.getByText('Entropy distribution')).toBeVisible()
 }
 test.beforeEach(async ({ page }) => {
@@ -13,6 +14,8 @@ test('keyboard sample, case filtering, offsets, notebook and export', async ({ p
   await page.getByText('Choose File').focus()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
+  await expect(page.locator('.library article h2')).toHaveText('Suspicious Invoice')
+  await page.getByRole('button', { name: 'Start Analysis' }).press('Enter')
   await expect(page.getByText('Entropy distribution')).toBeVisible()
   await nav(page, 'strings')
   await page.getByRole('searchbox').fill('BAS TRAINING')
@@ -40,7 +43,7 @@ test('keyboard sample, case filtering, offsets, notebook and export', async ({ p
     await d.accept()
   })
   await page.getByRole('button', { name: 'Clear Session' }).click()
-  await expect(page.getByText('Try Sample')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sample Library' })).toBeVisible()
   await load(page)
   await nav(page, 'notebook')
   await expect(page.locator('textarea')).toHaveCount(0)
@@ -152,7 +155,7 @@ test('ELF header fields open the exact original selection', async ({ page }) => 
 })
 test('rescan, grouped duplicates, selection export and new session fields', async ({ page }) => {
   await nav(page, 'strings')
-  await page.getByText('Try Sample').click()
+  await page.getByRole('button', { name: 'Inspect Suspicious Invoice' }).click()
   await expect(page.getByRole('searchbox')).toBeVisible()
   await page.getByLabel('Minimum').fill('8')
   await page.getByText('Rescan').click()

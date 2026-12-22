@@ -15,6 +15,8 @@ npm run verify
 npm run test:performance
 ```
 
+Run `node tests/review.mjs` after a production build with port 4174 free. This starts its own loopback preview and writes the [sample review](docs/SAMPLE_LIBRARY.md) to the ignored `review/1.5.1/` folder. Run browser commands sequentially.
+
 The verify command repeats lint, unit, build (including TypeScript), browser and privacy checks. Performance runs separately in Chromium using CDP. To repeat the optional shell screenshot sweep, serve dist with `npm run preview -- --host 127.0.0.1 --port 4174 --strictPort` and run `node tests/inspect.mjs` in another terminal. No sensitive files should be used in automation, logs, screenshots or traces.
 
 ## 0.4.0 verification on 2026-12-21

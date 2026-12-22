@@ -20,6 +20,8 @@ const guide: Record<string, string> = {
   Push: 'Move the stack pointer down and place the operand on the stack.',
   Pop: 'Read the stack item into the destination and advance the stack pointer.',
   Nop: 'Perform no data operation.',
+  Ja: 'Jump when both CF and ZF are clear. After CMP this means the first unsigned operand was greater.',
+  Jbe: 'Jump when CF or ZF is set. After CMP this means the first unsigned operand was smaller or equal.',
   Je: 'Take the branch when ZF is set. Otherwise continue at the next instruction.',
   Jne: 'Take the branch when ZF is clear. Otherwise continue at the next instruction.',
   Jmp: 'Transfer control to the destination without saving a return address.',

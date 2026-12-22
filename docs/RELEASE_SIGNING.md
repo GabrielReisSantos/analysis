@@ -1,6 +1,6 @@
 # Verify before running anything
 
-**1.5.0 local builds are unsigned development artifacts.** There is no approved production signature, signing identity or published download. For an unsigned build obtain a trusted checksum through an independent channel or review and rebuild the source yourself. Do not treat an unverified download as trusted. Do not run tools from the archive to decide whether to trust the archive.
+**1.5.1 local builds are unsigned development artifacts.** There is no approved production signature, signing identity or published download. For an unsigned build obtain a trusted checksum through an independent channel or review and rebuild the source yourself. Do not treat an unverified download as trusted. Do not run tools from the archive to decide whether to trust the archive.
 
 ## Before extraction
 
@@ -17,22 +17,22 @@ Import only after the fingerprint matches. Use an isolated verification keyring 
 Linux
 
 ```sh
-sha256sum Binary-Analysis-Studio-v1.5.0-offline.zip
+sha256sum Binary-Analysis-Studio-v1.5.1-offline.zip
 sha256sum --check SHA256SUMS
 ```
 
 macOS
 
 ```sh
-shasum -a 256 Binary-Analysis-Studio-v1.5.0-offline.zip
+shasum -a 256 Binary-Analysis-Studio-v1.5.1-offline.zip
 shasum -a 256 -c SHA256SUMS
 ```
 
 Windows PowerShell
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Binary-Analysis-Studio-v1.5.0-offline.zip
-Get-FileHash -Algorithm SHA256 .\Binary-Analysis-Studio-v1.5.0.cdx.json
+Get-FileHash -Algorithm SHA256 .\Binary-Analysis-Studio-v1.5.1-offline.zip
+Get-FileHash -Algorithm SHA256 .\Binary-Analysis-Studio-v1.5.1.cdx.json
 Get-Content .\SHA256SUMS
 ```
 

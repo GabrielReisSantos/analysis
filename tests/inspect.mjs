@@ -20,7 +20,8 @@ try {
     await p.screenshot({ path: '/tmp/bas-' + width + '.png' })
   }
   await p.setViewportSize({ width: 1366, height: 768 })
-  await p.getByText('Try Sample').click()
+  await p.getByRole('button', { name: 'Sample Library' }).click()
+  await p.getByRole('button', { name: 'Start Analysis' }).click()
   await p.getByText('Entropy distribution').waitFor({ timeout: 5000 })
   for (const route of ['overview', 'hex', 'ioc', 'strings', 'entropy', 'file']) {
     await p.locator('nav a[href="#' + route + '"]').click()

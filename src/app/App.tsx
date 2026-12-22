@@ -1,7 +1,10 @@
 import { build, resetDiagnostics } from '../security/network'
 import { Emulator } from '../features/Emulator'
-import { Reverse } from '../features/Reverse'
-import { arithmeticLesson, countLesson } from './lesson'
+import { Reverse, type Resume } from '../features/Reverse'
+import { Library } from '../features/Library'
+import { files } from './fixtures'
+import { lessonOffset } from '../engines/re/exercise'
+import { sampleById, type Start, type Sample } from './library'
 import { StructureView } from '../features/StructureView'
 import { Case, Timeline } from '../features/Case'
 import { Notebook } from '../features/Notebook'
@@ -31,7 +34,6 @@ import type { Analysis, Job } from '../workers/protocol'
 import { checkSize, limits } from '../security/policy'
 import { hex, human, Reader, type Span } from '../engines/binary'
 import { groups, titles, current, same, type Page, type Workspace } from './model'
-import { sample } from './sample'
 import { Icon } from '../components/Icon'
 import { Welcome, Resources } from '../features/Welcome'
 import { Overview, FileInfo } from '../features/Overview'
@@ -65,6 +67,7 @@ function Session({ clear }: { clear: () => void }) {
   const [busy, progress] = useState<{ label: string; progress: number }>()
   const [message, notice] = useState(''),
     [elapsed, time] = useState(0)
+  const [resume, savePosition] = useState<Resume>()
   const [selected, select] = useState<Span>({ offset: 0, size: 0 })
   const pending = useRef<{ to: Page; span: Span } | undefined>(undefined)
   const [related, relate] = useState<Span>()
@@ -136,7 +139,14 @@ function Session({ clear }: { clear: () => void }) {
       location.hash = 'hex'
     }
   }
-  function run(job: Job, source = file, expected?: Reference, dest?: Span, selectionId?: string) {
+  function run(
+    job: Job,
+    source = file,
+    expected?: Reference,
+    dest?: Span,
+    selectionId?: string,
+    lesson?: Sample,
+  ) {
     if (!source) return
     if (comparing && job.kind !== 'analyze') {
       notice('Wait for comparison or cancel it before starting a secondary scan.')
@@ -160,6 +170,11 @@ function Session({ clear }: { clear: () => void }) {
             if (job.kind === 'analyze') setFile(undefined)
             break
           case 'analysis': {
+            if (lesson && hash(r.data) !== lesson.sha256[0]) {
+              setFile(undefined)
+              notice('Sample integrity mismatch. Analysis stopped.')
+              return
+            }
             const ref = reference(source, r.data)
             const known = s.c.files.find((f) => f.sha256 === ref.sha256)
             if ((expected && !matches(expected, r.data)) || (known && !matches(known, r.data))) {
@@ -182,6 +197,8 @@ function Session({ clear }: { clear: () => void }) {
                 ? { offset: dest.offset, size: dest.size }
                 : { offset: 0, size: source.size ? 1 : 0 },
             )
+            if (lesson?.id === 'linux') select({ offset: lessonOffset, size: 1 })
+            if (lesson?.id === 'comparison') autoPair.current = true
             if (dest) location.hash = 'hex'
             else if (expected) location.hash = 'overview'
             break
@@ -201,7 +218,9 @@ function Session({ clear }: { clear: () => void }) {
       job.kind === 'analyze' ? undefined : data?.digests['SHA-256'],
     )
   }
+  const autoPair = useRef(false)
   function clearPair() {
+    autoPair.current = false
     second.cancel()
     setComparing('')
     pairSet(undefined)
@@ -213,6 +232,7 @@ function Session({ clear }: { clear: () => void }) {
     clearPair()
     setFile(undefined)
     setData(undefined)
+    savePosition(undefined)
     relate(undefined)
     pending.current = undefined
     wanted.current = undefined
@@ -241,7 +261,14 @@ function Session({ clear }: { clear: () => void }) {
       clear()
     }
   }
-  function open(f: File, expected?: Reference, dest?: Span, keep = false) {
+  function open(
+    f: File,
+    expected?: Reference,
+    dest?: Span,
+    keep = false,
+    lesson?: Sample,
+    destination?: Page,
+  ) {
     try {
       checkSize(f.size)
     } catch {
@@ -256,12 +283,18 @@ function Session({ clear }: { clear: () => void }) {
     const selectedId = s.record('File selected', '', '', f.name.slice(0, 512))
     setFile(f)
     drawer(false)
-    if (
+    if (lesson) {
+      const target = destination ?? lesson.workspaces[0]
+      navigate(target)
+      location.hash = target
+      main.current?.scrollTo(0, 0)
+    } else if (
       !expected &&
       page !== 'comparison' &&
       (file ||
         [
           'learning',
+          'samples',
           'emulator',
           'docs',
           'privacy',
@@ -278,9 +311,22 @@ function Session({ clear }: { clear: () => void }) {
       navigate('overview')
       location.hash = 'overview'
     }
-    run({ kind: 'analyze' }, f, expected, dest, selectedId)
+    run({ kind: 'analyze' }, f, expected, dest, selectedId, lesson)
   }
-  function compareFile(f: File) {
+  const start: Start = (id, destination) => {
+    if (id === 'emulator') {
+      location.hash = 'emulator'
+      return
+    }
+    open(files[id]()[0], undefined, undefined, false, sampleById(id), destination)
+  }
+  useEffect(() => {
+    if (autoPair.current && data && file && !busy) {
+      autoPair.current = false
+      compareFile(files.comparison()[1], sampleById('comparison').sha256[1])
+    }
+  }, [data, file, busy])
+  function compareFile(f: File, digest?: string) {
     if (!file || !data || busy) return
     try {
       checkPair(file.size, f.size)
@@ -300,6 +346,10 @@ function Session({ clear }: { clear: () => void }) {
       setComparing('')
       if (r.kind !== 'analysis' || !r.delta) {
         notice(r.kind === 'error' ? r.message : 'Comparison unavailable.')
+        return
+      }
+      if (digest && hash(r.data) !== digest) {
+        notice('Comparison sample integrity mismatch.')
         return
       }
       const ref = reference(f, r.data),
@@ -332,7 +382,7 @@ function Session({ clear }: { clear: () => void }) {
       wanted.current = undefined
       input.current?.click()
     },
-    demo = () => open(sample())
+    demo = () => start('invoice')
   const w: Workspace | undefined =
     file && data
       ? {
@@ -470,6 +520,7 @@ function Session({ clear }: { clear: () => void }) {
         }
       : undefined
   function view() {
+    if (page === 'samples') return <Library start={start} />
     if (page === 'emulator') return <Emulator activity={setWorkspaceWorker} learning={learning} />
     if (page === 'case')
       return (
@@ -489,20 +540,23 @@ function Session({ clear }: { clear: () => void }) {
     if (page === 'timeline') return <Timeline s={s} w={w} />
     if (page === 'comparison')
       return (
-        <Comparison
-          s={s}
-          w={w}
-          b={pair}
-          result={result}
-          open={open}
-          compare={compareFile}
-          clear={clearPair}
-          report={() => {
-            diffReport(true)
-            location.hash = 'reports'
-          }}
-          busy={!!busy}
-        />
+        <>
+          {!w && !busy && <button onClick={() => start('comparison')}>Load comparison example</button>}
+          <Comparison
+            s={s}
+            w={w}
+            b={pair}
+            result={result}
+            open={open}
+            compare={compareFile}
+            clear={clearPair}
+            report={() => {
+              diffReport(true)
+              location.hash = 'reports'
+            }}
+            busy={!!busy}
+          />
+        </>
       )
     if (page === 'reports')
       return (
@@ -536,14 +590,7 @@ function Session({ clear }: { clear: () => void }) {
           }}
         />
       )
-    if (!w)
-      return busy ? null : (
-        <Welcome
-          procedure={() => open(arithmeticLesson(true))}
-          count={() => open(countLesson())}
-          {...{ choose, demo: page === 'reverse' ? () => open(arithmeticLesson()) : demo, page }}
-        />
-      )
+    if (!w) return busy ? null : <Welcome {...{ choose, start, page }} />
     switch (page) {
       case 'overview':
         return <Overview w={w} />
@@ -555,11 +602,27 @@ function Session({ clear }: { clear: () => void }) {
       case 'ioc':
         return <Explorer key={page} w={w} ioc={page === 'ioc'} />
       case 'hex':
-        return <Hex w={w} />
+        return <Hex w={w} resume={resume?.selected} />
       case 'reverse':
-        return <Reverse key={hash(w.data)} w={w} activity={setWorkspaceWorker} />
+        return (
+          <Reverse
+            resume={!related && resume?.selected === selected.offset ? resume : undefined}
+            savePosition={savePosition}
+            start={start}
+            key={hash(w.data)}
+            w={w}
+            activity={setWorkspaceWorker}
+          />
+        )
       case 'structure':
-        return <StructureView w={w} />
+        return (
+          <>
+            <StructureView w={w} />
+            {!['Windows PE', 'ELF'].includes(w.data.identity.format) && (
+              <button onClick={() => start('pe64')}>Inspect a PE64 example</button>
+            )}
+          </>
+        )
       case 'entropy':
         return <Entropy w={w} />
     }
@@ -751,6 +814,7 @@ function Session({ clear }: { clear: () => void }) {
           key={epoch}
           className={
             w ||
+            page === 'samples' ||
             group === 'Casework' ||
             page === 'url' ||
             page === 'decoder' ||

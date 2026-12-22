@@ -62,7 +62,7 @@ async function identify(edition: string) {
     'vite.config.ts',
     'public/mark.svg',
     ...readdirSync('src', { recursive: true, encoding: 'utf8' })
-      .filter((f) => /\.(tsx?|css|dat|txt)$/.test(f))
+      .filter((f) => /\.(tsx?|css|dat|txt|c|s|json)$/.test(f))
       .map((f) => 'src/' + f.replaceAll('\\', '/')),
   ].sort()
   const h = createHash('sha256')

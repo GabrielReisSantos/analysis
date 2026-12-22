@@ -9,12 +9,14 @@ export function ControlFlow({
   rows,
   records,
   active,
+  teaching,
   choose,
   open,
 }: {
   rows: Row[]
   records: FunctionRecord[]
   active?: Row
+  teaching?: { va: bigint; name: string }[]
   choose: (row: Row) => void
   open: (row: Row) => void
 }) {
@@ -24,14 +26,18 @@ export function ControlFlow({
     for (const f of records)
       if (f.va !== undefined && f.offset !== undefined && values.has(f.va)) entries.set(f.va, f.name)
     if (rows.length && !entries.has(rows[0].va)) entries.set(rows[0].va, 'Window start')
+    for (const routine of teaching ?? [])
+      if (values.has(routine.va)) entries.set(routine.va, routine.name + ' · verified source')
     return entries
-  }, [rows, records])
+  }, [rows, records, teaching])
   const [start, change] = useState(
     () =>
+      (active && teaching?.findLast((r) => r.va <= active.va)?.va) ??
       records.find(
         (f) =>
           f.va !== undefined && f.extent && active && f.va <= active.va && f.extent.end > active.va,
-      )?.va ?? rows[0]?.va,
+      )?.va ??
+      rows[0]?.va,
   )
   const { blocks, limited, incomplete } = useMemo(
     () => controlFlow(rows, records, start),

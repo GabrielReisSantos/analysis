@@ -81,7 +81,8 @@ test('drop does not upload, persist or open the dropped file', async ({ monitore
   await expect(p.locator('[type=file]')).toHaveValue('')
 })
 test('sample stays local and leaves only application assets', async ({ monitored: p }) => {
-  await p.getByText('Try Sample').click()
+  await p.getByRole('button', { name: 'Sample Library' }).click()
+  await p.getByRole('button', { name: 'Start Analysis' }).click()
   await expect(p.getByText('Entropy distribution')).toBeVisible()
 })
 test('rescan, Unicode and active markup remain inert', async ({ monitored: p }) => {
@@ -165,7 +166,7 @@ test('replacement removes findings and annotations, reload cannot restore the ca
   await nav(p, 'notebook')
   await expect(p.locator('main')).toContainText('Bookmark a string')
   await p.reload()
-  await expect(p.getByText('Try Sample')).toBeVisible()
+  await expect(p.getByRole('button', { name: 'Sample Library' })).toBeVisible()
   await expect(p.locator('body')).not.toContainText('second.txt')
 })
 test('clear releases evidence, worker, selection, file inputs and temporary URLs', async ({
@@ -399,4 +400,17 @@ test('teaching CPU never receives a loaded file and clear terminates its worker'
   await p.locator('header').getByLabel('Clear Session').click()
   await expect(p.locator('footer')).toContainText('0 workers')
   await expect.poll(() => p.workers().length).toBe(0)
+})
+test('library, guided source and paired examples use only packaged assets', async ({
+  monitored: p,
+}) => {
+  await nav(p, 'samples')
+  await p.getByLabel('Search samples').fill('Conditional Logic')
+  await p.getByText('Start Analysis').click()
+  await p.getByText('Guided Mode', { exact: true }).click()
+  await expect(p.locator('.guided')).toContainText('classify')
+  await nav(p, 'samples')
+  await p.getByLabel('Search samples').fill('Binary Comparison')
+  await p.getByText('Start Analysis').click()
+  await expect(p.locator('.aligned')).toBeVisible()
 })

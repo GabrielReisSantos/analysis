@@ -6,19 +6,9 @@ import { titles, type Page } from '../app/model'
 import { build } from '../security/network'
 import { SecurityInfo, OfflineGuide, Transparency } from './SecurityInfo'
 
-export function Welcome({
-  choose,
-  demo,
-  page,
-  procedure,
-  count,
-}: {
-  count: () => void
-  procedure: () => void
-  page: Page
-  choose: () => void
-  demo: () => void
-}) {
+import type { Start } from '../app/library'
+
+export function Welcome({ choose, page, start }: { choose: () => void; page: Page; start: Start }) {
   return (
     <div className="welcome">
       <h1>{page === 'overview' ? 'Binary Analysis Studio' : titles[page]}</h1>
@@ -27,7 +17,7 @@ export function Welcome({
           ? 'Inspect files, explore raw bytes, and investigate indicators in your browser.'
           : page === 'reverse'
             ? 'Open an x86 or x64 PE or ELF image, or inspect a static addition exercise. No code runs.'
-            : 'Open a file or try the synthetic sample to use ' + titles[page] + '.'}
+            : 'Open a file or choose an example for ' + titles[page] + '.'}
       </p>
       {build.edition === 'Offline' && (
         <p className="hint">
@@ -46,20 +36,44 @@ export function Welcome({
             <Icon name="folder" size={19} />
             Choose File
           </button>
-          <button onClick={demo}>
-            <Icon name="sample" />
-            {page === 'reverse' ? 'Try arithmetic example' : 'Try Sample'}
+          <button
+            onClick={() => {
+              location.hash = 'samples'
+            }}
+          >
+            <Icon name="sample" /> Sample Library
           </button>
-          {page === 'reverse' && <button onClick={procedure}>Try call example</button>}
-          {page === 'reverse' && <button onClick={count}>Try loop example</button>}
         </div>
+        {page === 'reverse' && (
+          <div className="tools starter">
+            <button onClick={() => start('addition')}>Try arithmetic example</button>
+            <button onClick={() => start('procedure')}>Try call example</button>
+            <button onClick={() => start('count')}>Try loop example</button>
+          </div>
+        )}
+        {page === 'structure' && (
+          <div className="tools starter">
+            <button onClick={() => start('pe64')}>Load PE64 Example</button>
+            <button onClick={() => start('linux', 'structure')}>Load ELF64 Example</button>
+          </div>
+        )}
+        {['strings', 'ioc', 'entropy', 'hex', 'file', 'findings', 'notebook'].includes(page) && (
+          <div className="tools starter">
+            <button onClick={() => start('invoice', page)}>Inspect Suspicious Invoice</button>
+            {page === 'strings' && <button onClick={() => start('unicode')}>Explore Unicode</button>}
+          </div>
+        )}
       </div>
       <div className="assurance">
         <Icon name="lock" size={16} />
         Your files stay on this device. No uploads or tracking.
       </div>
+      {page === 'reverse' && (
+        <p>
+          <a href="#emulator">Open Educational Emulator</a>
+        </p>
+      )}
       <div className="shortcuts">
-        {page === 'reverse' && <a href="#emulator">Educational Emulator</a>}
         <a href="#learning">
           <em>
             <Icon name="learning" size={23} />

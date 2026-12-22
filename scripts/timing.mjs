@@ -25,9 +25,10 @@ try {
     }
     let t = performance.now()
     await p.goto(url)
-    await p.getByText('Try Sample').waitFor()
+    await p.getByRole('button', { name: 'Sample Library' }).waitFor()
     samples.startup.push(performance.now() - t)
-    await p.getByText('Try Sample').click()
+    await p.getByRole('button', { name: 'Sample Library' }).click()
+    await p.getByRole('button', { name: 'Start Analysis' }).click()
     await p.getByText('Entropy distribution').waitFor()
     await p.locator('nav a[href="#decoder"]').click()
     await p.getByLabel('Decoder input').fill('YWJj'.repeat(8192))
@@ -40,7 +41,7 @@ try {
     p.once('dialog', (d) => d.accept())
     t = performance.now()
     await p.getByLabel('Clear Session', { exact: true }).click()
-    await p.getByText('Try Sample').waitFor()
+    await p.getByRole('button', { name: 'Sample Library' }).waitFor()
     samples.clear.push(performance.now() - t)
     await p.close()
   }

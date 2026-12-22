@@ -1,6 +1,6 @@
 # Binary Analysis Studio
 
-**BAS 1.5.0** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
+**BAS 1.5.1** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
 
 _Offense by curiosity. Defense by design._
 
@@ -19,7 +19,7 @@ Open the loopback address Vite prints. For the production policy, run `npm run b
 
 To try the domain workspace without contacting a provider, inspect `store.example.com` and use the [synthetic training records](docs/URL_INTELLIGENCE.md#optional-local-records). For the separate online-capable build, see the [mode and privacy guide](docs/URL_INTELLIGENCE.md#choose-a-mode). Live DNS may reach authoritative nameservers. Historical certificates cannot establish current TLS validity.
 
-1. Choose **Try Sample** to generate a deterministic training record, or drag one file up to 32 MiB into the workspace. Quick inspection replaces the current file. Create an investigation first to retain evidence across changes.
+1. Open **Sample Library**, select **Suspicious Invoice** and choose **Start Analysis**, or drag one file up to 32 MiB into the workspace. Quick inspection replaces the current file. Create an investigation first to retain evidence across changes.
 2. Check File Information for format evidence, extension consistency, browser metadata and SHA-256/384/512. Paste a trusted hexadecimal digest to compare.
 3. Filter Strings or IOC Explorer. Click a value for context or its offset for Hex Explorer. Use the Inspector to compare numeric interpretations. The Entropy chart links block ranges to the same selection.
 4. Open **File Structure** for the PE or ELF inspector. Inspect a field for its interpretation and raw bytes. An offset selects that field in Hex. A reference opens the corresponding validated range.
@@ -29,6 +29,10 @@ To try the domain workspace without contacting a provider, inspect `store.exampl
 The optional disassembly view uses a pinned local [iced-x86 build](docs/RE_DECODER.md). All parsed content is untrusted. No provider or external lookup is enabled by default. No API key or model is required. See [privacy](PRIVACY.md), [security](SECURITY.md) and [limitations](KNOWN_LIMITATIONS.md).
 
 ## Reverse Engineering
+
+Open the [Sample Library](docs/SAMPLE_LIBRARY.md) at `/#samples`. Start **Conditional Logic** and choose **Guided Mode** to compare C with machine code. Select the comparison, follow **Control Flow** and predict the result for 8. **Loop Example** also links the instructions to educational pseudocode.
+
+Use Left and Right on the view buttons, then Enter. In the listing, Home and End reach the first and last matching instruction. Hold Shift with Up or Down to select instructions for copying. **Next window** continues at the first unconsumed byte. **Open in Hex Explorer** keeps the exact instruction range. Choose **Resume disassembly** there to restore the previous listing. **Full screen** hides the shell until you exit.
 
 In **Overview**, inspect mapped sections and enter a linear sweep at a known start. Use arrow keys to select instructions. The **Sections** and **Details** buttons collapse their panels. Address search accepts hexadecimal values. See the [static candidate review](docs/STATIC_CANDIDATE.md) for verification scope.
 

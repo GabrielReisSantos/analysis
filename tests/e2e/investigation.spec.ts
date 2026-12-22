@@ -77,7 +77,7 @@ for (const width of [390, 1440]) {
       await d.accept()
     })
     await page.getByLabel('Clear Session').click()
-    await expect(page.getByText('Try Sample')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sample Library' })).toBeVisible()
     await open(page, elfFixture(false, false), 'sample.elf')
     await nav(page, 'structure')
     await page.getByRole('button', { name: /Symbols ·/ }).click()
@@ -139,7 +139,8 @@ test('cancel a pending dispatch, recover from clipboard denial and reject a chan
       },
     })
   })
-  await page.getByText('Try Sample').click()
+  await page.getByRole('button', { name: 'Sample Library' }).click()
+  await page.getByRole('button', { name: 'Start Analysis' }).click()
   await expect(page.locator('.processing')).toContainText('Starting worker')
   if (browserName === 'chromium') await page.screenshot({ path: info.outputPath('pending.png') })
   await page.getByRole('button', { name: 'Cancel' }).press('Enter')

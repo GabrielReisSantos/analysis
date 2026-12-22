@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 • Local development • 2026-12-22
+
+Added a searchable [Sample Library](docs/SAMPLE_LIBRARY.md) with 11 offline entries, digest checks, automatic workspace routing and paired comparison. Added recovery actions for incompatible files, source-linked Guided Mode, deterministic quizzes, searchable mapped sections, keyboard range copying, full screen and instruction selection across views. Clarified decoder coverage and tested continuation past 1,024 instructions. Retained the local-only worker and package policies.
+
 ## 1.5.0 • Local development • 2026-12-22
 
 Added a separate [teaching CPU](docs/TEACHING_CPU.md) with three fixed exercises, stepping, pause, breakpoints, register comparisons, flag displays, virtual stack and memory, bounded history and reset. The worker accepts no files or programs.

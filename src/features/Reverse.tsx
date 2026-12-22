@@ -9,7 +9,7 @@ import { ControlFlow } from './ControlFlow'
 import { Functions } from './Functions'
 import { functions } from '../engines/re/functions'
 import { EffectsPanel } from './EffectsPanel'
-import { Pager } from '../components/common'
+import { Copy, Pager } from '../components/common'
 import { bytesHex, hex, type Span } from '../engines/binary'
 import {
   address,
@@ -20,23 +20,42 @@ import {
   type Image,
   type Space,
 } from '../engines/re/mapping'
-import { byteLimit, type Listing, type Row } from '../engines/re/decoder'
+import { instructionLimit, byteLimit, type Listing, type Row } from '../engines/re/decoder'
 import { Disassembly } from '../workers/disassembly'
 import { limits } from '../security/policy'
+import { manifest, type Start } from '../app/library'
+import { Examples } from './Library'
+import { guide } from '../engines/re/guide'
+import { Guided } from './Guided'
+import { Sections, Syntax, FullScreen } from './AssemblyTools'
 import '../styles/reverse.css'
 
-type Props = { w: Workspace; activity: (running: boolean) => void }
+export type Resume = {
+  history: { items: number[]; index: number }
+  selected: number
+  page: number
+  query: string
+  scroll: number
+}
+type Props = {
+  w: Workspace
+  activity: (running: boolean) => void
+  start: Start
+  resume?: Resume
+  savePosition: (state: Resume) => void
+}
 const text = (row: Row) => [row.mnemonic, row.operands].filter(Boolean).join(' ')
 const raw = (bytes: Uint8Array, s: Span) => bytesHex(bytes.subarray(s.offset, s.offset + s.size))
 const pageSize = 32
 const countLabel = (n: number, name: string) => n + ' ' + name + (n === 1 ? '' : 's')
 
-export function Reverse({ w, activity }: Props) {
+export function Reverse(props: Props) {
+  const { w, start } = props
   const { bytes, structure } = w.data
   const image = useMemo(() => codeMap(bytes, structure), [bytes, structure])
   return (
     <>
-      <div className="tools">
+      <div className="tools re-title">
         <h1>Reverse Engineering</h1>
         {typeof image !== 'string' && (
           <code>
@@ -44,22 +63,28 @@ export function Reverse({ w, activity }: Props) {
           </code>
         )}
         <div className="spacer" />
-        <a href="#emulator">Educational Emulator</a>
-        <a href="#structure">File Structure</a>
+        {typeof image !== 'string' && image.sections.length > 0 && (
+          <>
+            <a href="#structure">File Structure</a>
+            <a href="#emulator">Educational Emulator</a>
+            <FullScreen />
+          </>
+        )}
       </div>
       {typeof image === 'string' ? (
-        <p className="hint">{image}</p>
+        <Examples start={start} reason={image} />
       ) : (
-        <Assembly w={w} activity={activity} image={image} />
+        <Assembly {...props} image={image} />
       )}
     </>
   )
 }
 
-function Assembly({ w, activity, image }: Props & { image: Image }) {
+function Assembly({ w, activity, image, start, resume, savePosition }: Props & { image: Image }) {
   const { bytes } = w.data
   const entry = image.entry === undefined ? undefined : resolve(image, 'VA', image.entry)
   const [history, remember] = useState(() => {
+    if (resume) return resume.history
     const fromHex = resolve(image, 'File', BigInt(w.selected.offset))
     const first =
       fromHex?.offset ?? (w.related ? undefined : (entry?.offset ?? image.sections[0]?.offset))
@@ -73,9 +98,11 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
   const [space, setSpace] = useState<Space>('VA')
   const [target, setTarget] = useState('')
   const [error, warn] = useState('')
-  const [query, filter] = useState('')
-  const [page, show] = useState(0)
+  const [query, filter] = useState(resume?.query ?? '')
+  const [page, show] = useState(resume?.page ?? 0)
   const [selected, select] = useState(0)
+  const [anchor, setAnchor] = useState<number>()
+
   const [retry, restart] = useState(0)
   const [view, setView] = useState<
     | 'Overview'
@@ -85,6 +112,7 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
     | 'Control Flow'
     | 'Call Graph'
     | 'Pseudocode'
+    | 'Guided Mode'
     | 'Analysis Mentor'
   >('Disassembly')
   const index = useMemo(
@@ -98,8 +126,43 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
         : undefined,
     [view, image, result, index, w.data.strings.rows, w.findings],
   )
+  const [sectionQuery, searchSections] = useState('')
   const [left, toggleLeft] = useState(true)
   const [right, toggleRight] = useState(true)
+  const scroll = useRef(resume?.scroll ?? 0)
+  const revealOnReturn = useRef(false)
+  const listing = useRef<HTMLDivElement>(null)
+  const restore = useRef(resume)
+  const tabs = useRef<HTMLDivElement>(null)
+  const positions = useRef(new Map<string, number>())
+  useLayoutEffect(() => {
+    const main = tabs.current?.closest('main')
+    if (!main) return
+    main.scrollTop = positions.current.get(view) ?? 0
+    if (listing.current) {
+      listing.current.scrollTop = scroll.current
+      if (revealOnReturn.current) {
+        listing.current.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+        revealOnReturn.current = false
+      }
+    }
+    return () => {
+      positions.current.set(view, main.scrollTop)
+    }
+  }, [view, result])
+  useEffect(() => {
+    const revealSelection = () => {
+      const area = listing.current
+      const row = area?.querySelector('[aria-pressed=true]')
+      if (!area || !row) return
+      const rect = row.getBoundingClientRect()
+      const bounds = area.getBoundingClientRect()
+      if (rect.top < bounds.top + 32 || rect.bottom > bounds.bottom)
+        area.scrollTop += rect.top - bounds.top - area.clientHeight / 2
+    }
+    window.addEventListener('resize', revealSelection)
+    return () => window.removeEventListener('resize', revealSelection)
+  }, [])
   const inspector = useRef<HTMLDivElement>(null)
   const focusRow = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
@@ -109,6 +172,10 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
   function move(items: number[], index: number) {
     setView('Disassembly')
     warn('')
+    setAnchor(undefined)
+    scroll.current = 0
+    positions.current.clear()
+    restore.current = undefined
     remember({ items, index })
     setResult(undefined)
     filter('')
@@ -132,8 +199,11 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
         setStatus(listing ? '' : 'Decoder unavailable. Check WebAssembly support and worker policy.')
         if (listing) {
           setResult(listing)
-          select(offset)
-          sync({ offset, size: listing.rows[0]?.size ?? 1 })
+          const row =
+            listing.rows.find((r) => r.offset === restore.current?.selected) ?? listing.rows[0]
+          restore.current = undefined
+          select(row?.offset ?? offset)
+          sync({ offset: row?.offset ?? offset, size: row?.size ?? 1 })
         }
       },
     )
@@ -150,20 +220,90 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
       )
     : rows
   const active = rows.find((row) => row.offset === selected)
-  function choose(row: Row) {
+  const range =
+    anchor === undefined
+      ? []
+      : matches.filter(
+          (r) => r.offset >= Math.min(anchor, selected) && r.offset <= Math.max(anchor, selected),
+        )
+  const copyText = (range.length ? range : active ? [active] : [])
+    .map((row) => address(row.va) + '  ' + raw(bytes, row) + '  ' + text(row))
+    .join('\n')
+  const lesson = useMemo(
+    () => guide(w.data.digests['SHA-256'], result?.rows ?? []),
+    [result, w.data.digests],
+  )
+  const routine = active && lesson?.starts.findLast((f) => f.va <= active.va)
+  const [guided, enableGuide] = useState(false)
+  const owner =
+    active &&
+    index.find((f) => f.va !== undefined && f.extent && f.va <= active.va && active.va < f.extent.end)
+  const unresolved = useMemo(() => {
+    const starts = new Set(result?.rows.map((r) => r.va))
+    return (
+      result?.rows.filter((r) =>
+        r.target !== undefined
+          ? !starts.has(r.target)
+          : [
+              'IndirectBranch',
+              'IndirectCall',
+              'Call',
+              'UnconditionalBranch',
+              'ConditionalBranch',
+            ].includes(r.effects?.flow ?? ''),
+      ).length ?? 0
+    )
+  }, [result])
+  function choose(row: Row, extend = false) {
+    if (view !== 'Disassembly' && row.offset !== selected) {
+      const inFilter = matches.indexOf(row)
+      if (inFilter < 0) filter('')
+      show(Math.floor((inFilter < 0 ? rows.indexOf(row) : inFilter) / pageSize))
+      revealOnReturn.current = true
+    }
+    setAnchor(extend ? (anchor ?? selected) : undefined)
     select(row.offset)
     sync({ offset: row.offset, size: row.size })
   }
+  function locate(at: number, open = false) {
+    const row = rows.find((r) => r.offset === at)
+    if (row) {
+      if (open) openInstruction(row)
+      else choose(row)
+    } else if (open) visit(at)
+  }
   function openInstruction(row: Row) {
     choose(row)
+    scroll.current = 0
     filter('')
     show(Math.floor(Math.max(0, rows.indexOf(row)) / pageSize))
     setView('Disassembly')
+    revealOnReturn.current = true
   }
   const end = section ? section.offset + section.size : 0
   return (
     <>
-      <div className="tools tabs">
+      <div
+        className="tools tabs re-tabs"
+        ref={tabs}
+        aria-label="Reverse engineering views"
+        role="group"
+        onKeyDown={(e) => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+          e.preventDefault()
+          const buttons = Array.from(
+            e.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'),
+          )
+          const i = buttons.indexOf(e.target as HTMLButtonElement)
+          const next =
+            e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? buttons.length - 1
+                : (i + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length
+          buttons[next]?.focus()
+        }}
+      >
         <button aria-pressed={view === 'Overview'} onClick={() => setView('Overview')}>
           Overview
         </button>
@@ -212,6 +352,19 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
         >
           Analysis Mentor
         </button>
+        {lesson && (
+          <button
+            aria-pressed={view === 'Guided Mode'}
+            onClick={() => {
+              enableGuide(true)
+              setView('Guided Mode')
+            }}
+          >
+            Guided Mode
+          </button>
+        )}
+      </div>
+      <div className="tools re-translate">
         {view === 'Disassembly' && (
           <>
             <button aria-pressed={left} onClick={() => toggleLeft(!left)}>
@@ -232,6 +385,17 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
           Forward
         </button>
         {entry && <button onClick={() => visit(entry.offset)}>Entry point</button>}
+        {active && (
+          <button
+            className="re-open-hex"
+            onClick={() => {
+              savePosition({ history, selected, page, query, scroll: scroll.current })
+              w.jump(active)
+            }}
+          >
+            Open in Hex Explorer
+          </button>
+        )}
         <div className="spacer" />
         <form
           className="re-address"
@@ -254,7 +418,7 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
           </select>
           <input
             aria-label="Hexadecimal address"
-            placeholder="Hex address"
+            placeholder="Address"
             maxLength={18}
             size={16}
             value={target}
@@ -265,11 +429,21 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
       </div>
       {error && <p role="alert">{error}</p>}
       {!image.sections.length && (
-        <p className="hint">
-          No unambiguous file-backed executable sections. Review declarations under Functions or File
-          Structure.
-        </p>
+        <Examples
+          start={start}
+          reason="No unambiguous file-backed executable sections. Review declarations under Functions or File Structure."
+        />
       )}
+      {result &&
+        !lesson &&
+        image.sections[0] &&
+        manifest.some(
+          (s) => s.workspaces.includes('reverse') && s.sha256[0] === w.data.digests['SHA-256'],
+        ) && (
+          <button onClick={() => visit(image.sections[0].offset)}>
+            Restore full section for Guided Mode
+          </button>
+        )}
       {w.learning && (
         <p className="hint">
           The file offset counts bytes from the start of the file. A virtual address (VA) describes the
@@ -277,7 +451,19 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
           relocate it.
         </p>
       )}
-      {view === 'Overview' ? (
+      {guided && lesson && active && (
+        <div hidden={view !== 'Guided Mode'}>
+          <Guided
+            lesson={lesson}
+            bytes={bytes}
+            rows={rows}
+            active={active}
+            choose={choose}
+            open={openInstruction}
+          />
+        </div>
+      )}
+      {view === 'Guided Mode' ? null : view === 'Overview' ? (
         <section className="panel re-overview">
           <h2>Image overview</h2>
           <p>
@@ -331,9 +517,10 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
           open={openInstruction}
         />
       ) : view === 'Call Graph' && edges ? (
-        <CallGraph w={w} records={index} {...edges} visit={visit} />
+        <CallGraph w={w} records={index} {...edges} locate={locate} />
       ) : view === 'Control Flow' ? (
         <ControlFlow
+          teaching={lesson?.starts}
           records={index}
           rows={rows}
           active={active}
@@ -341,30 +528,41 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
           open={openInstruction}
         />
       ) : edges ? (
-        <References w={w} {...edges} visit={visit} />
+        <References
+          w={{
+            ...w,
+            select: (span) => {
+              const row = rows.find((r) => r.offset === span.offset && r.size === span.size)
+              if (row) choose(row)
+              else sync(span)
+            },
+          }}
+          {...edges}
+          visit={visit}
+        />
       ) : view === 'Functions' ? (
-        <Functions w={w} records={index} visit={visit} />
+        <Functions w={w} records={index} locate={locate} />
       ) : (
         <>
           <div className="re-layout">
             {left && (
               <section className="panel re-side">
-                <h2>Sections · {image.sections.length}</h2>
-                <div className="re-sections">
-                  {image.sections.map((s) => (
-                    <button key={s.offset} aria-pressed={s === section} onClick={() => visit(s.offset)}>
-                      <bdi>{s.name}</bdi>
-                      <code>{address(s.va)}</code>
-                      <small>{s.size.toLocaleString()} B</small>
-                    </button>
-                  ))}
-                </div>
+                <Sections
+                  {...{
+                    image,
+                    section,
+                    visit,
+                    query: sectionQuery,
+                    search: searchSections,
+                    jump: w.jump,
+                  }}
+                />
                 {!!image.excluded && (
                   <p className="warn">
                     {image.excluded} executable ranges omitted. Review headers and overlaps.
                   </p>
                 )}
-                <p>File-backed executable bytes only. Data and padding can occur here.</p>
+                <p>Code opens in assembly. Data opens in Hex.</p>
                 {image.base !== undefined && (
                   <p>
                     Image base <code>{address(image.base)}</code>
@@ -388,6 +586,7 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
                     maxLength={limits.query}
                     value={query}
                     onChange={(e) => {
+                      setAnchor(undefined)
                       filter(e.target.value)
                       show(0)
                     }}
@@ -419,11 +618,28 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
               )}
               {result && (
                 <>
+                  <p className="re-context">
+                    {routine ? (
+                      routine.name + ' · verified source'
+                    ) : owner ? (
+                      <>
+                        <bdi>{owner.name}</bdi> · {owner.kind} · estimated range
+                      </>
+                    ) : (
+                      'Function unknown in this window'
+                    )}
+                  </p>
                   <p>
                     {result.decoder} · {matches.length} of {rows.length} instructions · Linear sweep
                     from {address(vaAt(section!, offset))}
                   </p>
-                  <div className="re-scroll">
+                  <div
+                    className="re-scroll"
+                    ref={listing}
+                    onScroll={(e) => {
+                      scroll.current = e.currentTarget.scrollTop
+                    }}
+                  >
                     <div className="re-lines">
                       <div className="re-line">
                         <span>VA</span>
@@ -435,15 +651,21 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
                           key={row.offset}
                           className="re-line"
                           aria-pressed={active === row}
-                          onClick={() => choose(row)}
+                          data-range={range.includes(row)}
+                          onClick={(e) => choose(row, e.shiftKey)}
                           onKeyDown={(e) => {
-                            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+                            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
                             e.preventDefault()
-                            const index = page * pageSize + i + (e.key === 'ArrowDown' ? 1 : -1)
+                            const index =
+                              e.key === 'Home'
+                                ? 0
+                                : e.key === 'End'
+                                  ? matches.length - 1
+                                  : page * pageSize + i + (e.key === 'ArrowDown' ? 1 : -1)
                             if (!matches[index]) return
                             focusRow.current = e.currentTarget.parentElement
                             show(Math.floor(index / pageSize))
-                            choose(matches[index])
+                            choose(matches[index], e.shiftKey)
                           }}
                           onContextMenu={(e) => {
                             e.preventDefault()
@@ -455,7 +677,7 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
                           <span>{address(row.va)}</span>
                           <span>{raw(bytes, row)}</span>
                           <span>
-                            <strong>{row.mnemonic}</strong> {row.operands}
+                            <Syntax row={row} />
                           </span>
                         </button>
                       ))}
@@ -482,12 +704,20 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
                     </p>
                   )}
                   {!result.stop && result.next < end && (
-                    <button onClick={() => visit(result.next)}>Next window</button>
+                    <div className="tools">
+                      <button onClick={() => visit(result.next)}>Next window</button>
+                      <span>
+                        Partial listing · {end - result.next} B remain after file offset{' '}
+                        {address(result.next - 1)}
+                      </span>
+                    </div>
                   )}
                   <p>
-                    Static decoding assumes an instruction boundary at the start. Execution and
-                    reachability are unknown.
+                    {result.next - offset} of {section!.size} section bytes in this window ·{' '}
+                    {instructionLimit.toLocaleString('en-US')} instruction limit · {unresolved}{' '}
+                    transfers without a decoded target
                   </p>
+                  <p>Assumed start boundary · Execution and reachability unknown.</p>
                 </>
               )}
             </section>
@@ -515,7 +745,17 @@ function Assembly({ w, activity, image }: Props & { image: Image }) {
                 <code>
                   File {address(active.offset)} · {active.size} B
                 </code>
-                <button onClick={() => w.jump(active)}>Open in Hex Explorer</button>
+                {copyText.length <= limits.copy ? (
+                  <Copy
+                    label={
+                      range.length > 1 ? 'Copy ' + range.length + ' instructions' : 'Copy instruction'
+                    }
+                    value={copyText}
+                  />
+                ) : (
+                  <small>Shorten the selection to copy up to 64 KiB.</small>
+                )}
+                <small>Shift + arrows extends the copy range.</small>
               </div>
               <div>
                 {Array.from(
@@ -559,7 +799,9 @@ function InstructionDetails({
   const destination = row.target === undefined ? undefined : resolve(image, 'VA', row.target)
   return (
     <>
-      <code>{text(row)}</code>
+      <code>
+        <Syntax row={row} />
+      </code>
       <p>
         VA <code>{address(row.va)}</code>
       </p>

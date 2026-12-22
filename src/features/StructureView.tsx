@@ -162,6 +162,7 @@ export function StructureView({ w }: { w: Workspace }) {
         <span>
           {rows.length} {rows.length === 1 ? 'record' : 'records'}
         </span>
+        {(pe || format === 'ELF') && <a href="#reverse">Open Reverse Engineering</a>}
         <a href="#findings">Review findings →</a>
       </div>
       {group === 'Sections' && (

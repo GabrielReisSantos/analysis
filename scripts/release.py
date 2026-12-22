@@ -192,7 +192,7 @@ def repeat():
                 'docs/RELEASE_SIGNING.md', 'scripts/release.py']
     for folder in ('src', 'offline'):
         snapshot.extend(p.as_posix() for p in Path(folder).rglob('*')
-                        if p.is_file() and p.suffix in ('.tsx', '.ts', '.css', '.txt', '.dat', '.py', '.md', '.bat', '.sh', '.command'))
+                        if p.is_file() and p.suffix in ('.tsx', '.ts', '.css', '.txt', '.dat', '.s', '.c', '.json', '.py', '.md', '.bat', '.sh', '.command'))
     rev = sp.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     dirty = bool(sp.check_output(['git', 'status', '--porcelain']))
     env = dict(os.environ, BAS_SNAPSHOT_REVISION=rev, BAS_SNAPSHOT_DIRTY=str(int(dirty)))

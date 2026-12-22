@@ -7,7 +7,7 @@ import { Copy, Pager, Save } from '../components/common'
 import { EvidenceLinks } from '../components/EvidenceLinks'
 import { Icon } from '../components/Icon'
 
-export function Hex({ w }: { w: Workspace }) {
+export function Hex({ w, resume }: { w: Workspace; resume?: number }) {
   const {
     data: { bytes },
     selected,
@@ -112,6 +112,7 @@ export function Hex({ w }: { w: Workspace }) {
     <>
       <div className="tools">
         <h1>Hex Explorer</h1>
+        {resume === selected.offset && <a href="#reverse">Resume disassembly</a>}
         <button onClick={() => w.follow('reverse', selected)}>Inspect as instructions</button>
         <div className="spacer" />
         <button onClick={() => toggle(!show)} aria-expanded={show}>

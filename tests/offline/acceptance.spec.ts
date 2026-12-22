@@ -59,7 +59,7 @@ test('complete a local investigation on the extracted ZIP', async ({ page: p, co
   await expect(p.locator('main')).toContainText('LOCAL_ONLY')
   p.once('dialog', (d) => d.accept())
   await p.locator('header').getByLabel('Clear Session').click()
-  await expect(p.getByText('Try Sample')).toBeVisible()
+  await expect(p.getByRole('button', { name: 'Sample Library' })).toBeVisible()
   await nav('notebook')
   await expect(p.locator('main')).not.toContainText('training.exe')
   await nav('reverse')

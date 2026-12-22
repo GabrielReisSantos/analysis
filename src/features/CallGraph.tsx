@@ -11,13 +11,13 @@ export function CallGraph({
   records,
   links,
   w,
-  visit,
+  locate,
   limited,
 }: {
   records: FunctionRecord[]
   links: Link[]
   w: Workspace
-  visit: (offset: number) => void
+  locate: (offset: number, open?: boolean) => void
   limited: boolean
 }) {
   const index = useMemo(() => callIndex(records, links), [records, links])
@@ -39,7 +39,12 @@ export function CallGraph({
   const [query, search] = useState(''),
     [filter, setFilter] = useState('All')
   const [depth, change] = useState(2)
-  const [selected, pick] = useState(root)
+  const [selected, select] = useState(root)
+  function pick(id: string) {
+    select(id)
+    const at = index.nodes.get(id)?.offset
+    if (at !== undefined) locate(at)
+  }
   const [collapsed, toggle] = useState(new Set<string>())
   const graph = neighborhood(index, root, depth, filter, collapsed)
   const active = Math.max(
@@ -155,7 +160,7 @@ export function CallGraph({
               {collapsed.has(node.id) ? 'Expand' : 'Collapse'}
             </button>
             {node.offset !== undefined && (
-              <button onClick={() => visit(node.offset!)}>Open disassembly</button>
+              <button onClick={() => locate(node.offset!, true)}>Open disassembly</button>
             )}
             {node.record && (
               <button onClick={() => w.jump(node.record!.source)}>Declaration or source</button>
@@ -179,7 +184,7 @@ export function CallGraph({
                     {relation.kind} · file {address(edge.from.offset)}
                   </p>
                   <div className="tools">
-                    <button onClick={() => visit(edge.from.offset)}>Call site</button>
+                    <button onClick={() => locate(edge.from.offset, true)}>Call site</button>
                     <button
                       disabled={saved}
                       onClick={() =>

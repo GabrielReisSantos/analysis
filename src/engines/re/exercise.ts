@@ -1,6 +1,8 @@
 // The complete local record is deliberately not a loadable program.
 // Count contains the 39-byte .text section documented in RE_PSEUDOCODE.md.
 const examples = {
+  linux: [0x8d, 4, 0x3f, 0xc3, 0xe8, 0xf7, 0xff, 0xff, 0xff, 0x83, 0xc0, 1, 0xc3],
+  conditional: [0x83, 0xff, 7, 0x77, 6, 0xb8, 1, 0, 0, 0, 0xc3, 0xb8, 2, 0, 0, 0, 0xc3],
   addition: [0xb8, 2, 0, 0, 0, 0x83, 0xc0, 3, 0x83, 0xf8, 5, 0x75, 2, 0x31, 0xc9, 0xc3],
   procedure: [0xe8, 1, 0, 0, 0, 0xc3, 0xb8, 2, 0, 0, 0, 0x83, 0xc0, 3, 0xc3, 0x90],
   count: [
@@ -21,7 +23,7 @@ export function exerciseBytes(name: keyof typeof examples) {
   half(16, 2)
   half(18, 62)
   word(20, 1)
-  word(24, Number(lessonVA))
+  word(24, Number(lessonVA) + (name === 'linux' ? 4 : 0))
   word(40, 64)
   half(52, 64)
   half(58, 64)

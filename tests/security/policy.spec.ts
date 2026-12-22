@@ -104,7 +104,7 @@ test('privacy diagnostics contain only policy and build fields and reset cannot 
   })
   p.once('dialog', (d) => d.accept())
   await p.locator('main').getByRole('button', { name: 'Clear Session' }).click()
-  await expect(p.getByText('Try Sample')).toBeVisible()
+  await expect(p.getByRole('button', { name: 'Sample Library' })).toBeVisible()
   await p.goBack()
   await p.locator('nav a[href="#case"]').click()
   await expect(p.getByLabel('Case title')).toHaveValue('Untitled investigation')

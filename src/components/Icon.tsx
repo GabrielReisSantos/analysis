@@ -1,4 +1,5 @@
 const paths = {
+  samples: 'M3 4h5v16H3z M9 4h4v16H9z M14 5l4-1 4 15-4 1z',
   emulator: 'M3 4h18v16H3z M9 8l6 4-6 4z',
   reverse: 'M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5',
   url:'M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2 M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',

@@ -1,13 +1,14 @@
 import type { Span } from '../engines/binary'
 import type { Analysis, Job } from '../workers/protocol'
 export const groups = [
-  ['Workspace', 'overview', 'file', 'findings'],
+  ['Workspace', 'overview', 'samples', 'file', 'findings'],
   ['Casework', 'case', 'notebook', 'comparison', 'timeline', 'reports'],
   ['Analysis', 'strings', 'hex', 'entropy', 'structure', 'reverse', 'ioc', 'url', 'decoder'],
   ['Resources', 'learning', 'emulator', 'docs'],
   ['System', 'privacy', 'settings', 'about'],
 ] as const
 export const titles = {
+  samples: 'Sample Library',
   case: 'Investigation',
   comparison: 'Comparison',
   timeline: 'Timeline',
