@@ -15,7 +15,7 @@ Only the hashed disassemble.worker JavaScript response in preview and the verifi
 
 ## Production directives
 
-The [separate opt-in evaluation build](URL_INTELLIGENCE.md) allows document connections to `https://rdap.verisign.com`, `https://api.certspotter.com` and `https://dns.google`. It retains the strict worker policy in preview. Standard and packaged builds follow the policy below.
+The [separate opt-in Pages build](URL_INTELLIGENCE.md) allows document connections only to the exact fixed HTTPS origins in [providers.ts](../src/security/providers.ts): the reviewed official registries, SSLMate and Google Public DNS. `npm run verify:editions` checks all three built document policies, confirms the adapters are included only in the opt-in artifact and rejects wildcard connection permissions. IANA/RIR compatibility probes do not grant those diagnostic origins permission in the app. It retains the strict worker policy in preview. Standard and packaged builds follow the policy below.
 
 `default-src 'none'` denies unspecified types. Scripts, styles, images and worker scripts each allow only `'self'`. Connect, base URI, forms, objects, frames, media, fonts, manifest and script attributes explicitly allow nothing. There is no need for wildcard origins, data or blob image sources, external fonts, inline application styles, inline scripts or eval. Blob download links are temporary local user actions. Build-time module preloading is disabled. A standalone HTML report separately allows fixed inline CSS with all other resource types denied and no code.
 

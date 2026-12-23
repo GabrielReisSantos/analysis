@@ -169,3 +169,49 @@ test('editing the investigation discards pending responses and denied CORS never
   await expect(p.locator('.intelligenceCenter')).not.toContainText('Training Registrar')
   expect(requests).toEqual(Array(2).fill('https://rdap.verisign.com/net/v1/domain/example.net'))
 })
+
+test('malformed, mismatched and oversized provider records preserve earlier evidence without retrying', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const responses = [
+    { json: rdap },
+    { body: '<html>not a record</html>', contentType: 'text/html' },
+    { json: { ...rdap, ldhName: 'other.example' } },
+    { body: 'x'.repeat(1048577), contentType: 'application/json' },
+    { body: '{invalid', contentType: 'application/json' },
+  ]
+  let calls = 0
+  await context.route('**/*', (route) => {
+    const req = route.request()
+    if (new URL(req.url()).origin === baseURL) return route.continue()
+    expect(req.url()).toBe(expected)
+    expect(req.method()).toBe('GET')
+    expect(req.postData()).toBeNull()
+    const response = responses[calls++]
+    if (!response) return route.abort()
+    return route.fulfill({ ...response, headers: { 'Access-Control-Allow-Origin': '*' } })
+  })
+  await page.goto('/#url')
+  await page
+    .getByLabel('URL or hostname')
+    .fill('https://user:PRIVATE@staff.example.com/private?token=PRIVATE')
+  await page.getByText('Inspect URL', { exact: true }).click()
+  await page.getByLabel('Intelligence mode').selectOption('online')
+  for (const message of [
+    'Received',
+    'Unsupported provider response format or size',
+    'Invalid or mismatched provider record',
+    'Unsupported provider response format or size',
+    'Invalid or mismatched provider record',
+  ]) {
+    await page.getByLabel(/I confirm this domain/).check()
+    await page.getByRole('button', { name: 'Approve one lookup', exact: true }).click()
+    await expect(page.locator('.registry [role=status]')).toContainText(message)
+    await expect(page.locator('.recordDetail').first()).toContainText('Training Registrar')
+    await expect(page.locator('.registry')).not.toContainText('PRIVATE')
+    await expect(page.getByRole('button', { name: 'Approve one lookup', exact: true })).toBeDisabled()
+  }
+  expect(calls).toBe(responses.length)
+})

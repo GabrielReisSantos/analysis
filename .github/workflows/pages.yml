@@ -29,6 +29,8 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium firefox webkit
       - run: npm run verify
       - run: npm run test:enrichment
+      - run: npm run build:offline
+      - run: npm run verify:editions
       - name: Stage the tested opt-in web edition
         run: |
           grep -Fq 'connect-src https://rdap.verisign.com' dist-enrichment/index.html

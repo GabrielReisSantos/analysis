@@ -101,7 +101,7 @@ test('network finding follows the original UTF-8 bytes between workspaces', asyn
   await page.locator('.finding summary').first().click()
   await page.locator('.related').getByText('IOCs').click()
   await expect(page.locator('tbody tr')).toHaveCount(1)
-  await page.getByText('training[.]example[.]test', { exact: true }).click()
+  await page.getByRole('button', { name: 'training[.]example[.]test', exact: true }).click()
   await page.locator('.related').getByText('Strings', { exact: true }).click()
   await expect(page.locator('tbody tr')).toHaveCount(1)
   await page.locator('.value').first().click()

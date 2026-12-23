@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2 • Local development • 2026-12-23
+
+Kept URL Intelligence browser-only on the existing Pages architecture. Added fail-closed checks for the exact strict, offline and opt-in build policies and client inclusion before the manual Pages artifact is staged. Separated malformed provider records from network/CORS failures, cancelled over-budget response streams and preserved earlier evidence on every failed lookup. Empty DNS answers now remain distinguishable from unavailable records. Expanded independent real-browser provider checks and malformed/oversized-response regressions. Retained in-memory reverse source navigation and domain-only disclosure; public IP registration stays local/import-only. No commit, push or publication.
+
 ## 1.5.1 • Local development • 2026-12-22
 
 Added a searchable [Sample Library](docs/SAMPLE_LIBRARY.md) with 11 offline entries, digest checks, automatic workspace routing and paired comparison. Added recovery actions for incompatible files, source-linked Guided Mode, deterministic quizzes, searchable mapped sections, keyboard range copying, full screen and instruction selection across views. Clarified decoder coverage and tested continuation past 1,024 instructions. Retained the local-only worker and package policies.

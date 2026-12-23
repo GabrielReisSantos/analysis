@@ -5,10 +5,10 @@ Open `/#url` and paste one URL or hostname. No file, login or browser extension 
 ## Choose a mode
 
 - **Local Only** is the initial mode on every inspection. Read the masked address, local observations and evidence gaps. Review the original and fragment only when appropriate. The default web and Offline Edition builds retain `connect-src 'none'` and omit the external client.
-- **Passive Intelligence** can use existing registration and certificate records. In the development server and the separate opt-in web build, choose **Review passive lookups**, select **Verisign RDAP** and/or **SSLMate CT**, review each exact GET destination, confirm public disclosure and approve the listed requests. Each response appears independently. In isolated builds, passive evidence comes from local JSON.
+- **Passive Intelligence** can use existing registration and certificate records. In the development server and the separate opt-in web build, choose **Review passive lookups**, select the reviewed registry RDAP service and/or **SSLMate CT**, review each exact GET destination, confirm public disclosure and approve the listed requests. Each response appears independently. In isolated builds, passive evidence comes from local JSON.
 - **Optional Live DNS** is a separate choice in the online-capable variants. Select individual record types and review their exact questions. TXT checks the root for SPF. DMARC checks the fixed `_dmarc` policy owner. Live DNS can reach authoritative nameservers. Studio never connects directly to the target, opens links or follows answers.
 
-For a production-policy evaluation use `npm run build:enrichment` followed by `npm run preview -- --mode enrichment --outDir dist-enrichment --host 127.0.0.1`. The development server also exposes the approval controls for synthetic testing. Its development tools and reload connection make it unsuitable for sensitive investigations. Distribution workflows use the local-only output.
+For a production-policy evaluation use `npm run build:enrichment` followed by `npm run preview -- --mode enrichment --outDir dist-enrichment --host 127.0.0.1`. The development server also exposes the approval controls for synthetic testing. Its development tools and reload connection make it unsuitable for sensitive investigations. The manual Pages workflow stages the tested opt-in edition only after verifying all three actual build outputs with `npm run verify:editions`. The ordinary build and Offline Edition remain strictly local.
 
 ## Read the evidence
 
@@ -36,7 +36,15 @@ Paste JSON under **Evidence** or use a local RDAP or certificate file. No upload
 - A certificate array accepts 1–200 entries with up to 100 names each. Supported fields include `dns_names`, newline-separated `name_value`, `common_name`, `issuer_name`, `subject_name`, `serial_number`, `cert_sha256`, `not_before`, `not_after`, `renewed_at` and `entry_timestamp`, `observed_at`, `log_timestamp` or `discovered_at`. Match the exact host, a one-label wildcard or the root. See [training certificates](examples/training-certificates.json).
 - Select **Historical DNS and reputation** and paste a matching `domain`, `source`, optional `observed_at` and up to 100 DNS records and 100 observations. MX values include the priority before the exchange. See [training history](examples/training-history.json). All three examples work with `store.example.com`.
 
-## Provider and privacy review • 2026-12-21
+## Browser-only architecture correction • 2026-12-23
+
+Use the existing GitHub Pages origin. There is no backend, Cloudflare Worker, additional subdomain, API key, account requirement, subscription integration or public CORS proxy. Provider requests run directly in the browser after the displayed domain and request list are explicitly approved.
+
+The deployed page was inspected on 2026-12-23 and served a meta policy containing `connect-src 'none'`. That strict artifact cannot perform external intelligence even when a provider returns HTTP 200 and permits CORS. This work does not publish a replacement. Locally, `build:enrichment` enables the consent-gated client and its exact reviewed-origin policy; `build` and `build:offline` exclude that client and keep connections denied. The output verifier rejects a policy mismatch, a missing online adapter or an adapter accidentally included in either isolated edition. Pages verifies these outputs before staging the opt-in artifact for a separately approved manual deployment.
+
+IANA's reviewed domain registry bootstrap entries and IP allocation data are bundled locally. Responses cannot add origins, follow referrals or cause more queries. Public IP RDAP services are assessed separately for browser compatibility, but automatic IP lookups remain disabled: sending a resolved IP is outside the domain-only disclosure policy. Available local IANA allocation metadata and matching, explicitly imported IP registration records remain visible without sending addresses anywhere.
+
+## Provider and privacy review • 2026-12-23
 
 Only the public registrable domain, selected operation and fixed provider parameters are sent. DNS DMARC adds its standard label. The app excludes IP literals, unknown and private suffixes, internal and reserved names and the provider domains from online plans. A local parser cannot identify every confidential name beneath public suffixes. Confirm disclosure rights first. Providers can see the public domain, application origin, network address, request time and browser headers. They may retain logs. Never approve access for sensitive cases.
 
@@ -44,10 +52,27 @@ The browser enforces CORS. Each list authorises just its displayed GET requests.
 
 | Service | Decision and scope |
 | --- | --- |
-| [Verisign](https://www.verisign.com/legal-center/rdap-terms) | Pinned .com and .net roots from [IANA](https://data.iana.org/rdap/dns.json). Read selected [RDAP](https://www.rfc-editor.org/rfc/rfc9083.html) fields for lawful informational use. No high-volume processing or marketing. |
+| Official registry RDAP | Reviewed [IANA](https://data.iana.org/rdap/dns.json) entries: Verisign (.com, .net), Public Interest Registry (.org), SIDN (.nl), Nominet (.uk) and Afnic (.fr). Only the matching public registered domain is requested. Other suffixes keep their available DNS/CT results and report registration as unavailable. Read selected [RDAP](https://www.rfc-editor.org/rfc/rfc9083.html) fields; no referrals, high-volume processing or marketing. |
 | [SSLMate CT Search](https://sslmate.com/help/reference/ct_search_api_v1) | Limited unauthenticated personal or evaluation queries only. One page of unexpired issuances matching the root, without a subdomain search. Older certificates and disclosure dates may be missing. Review [terms](https://sslmate.com/policies/tos), [privacy](https://sslmate.com/policies/privacy) and [plans](https://sslmate.com/pricing/ct_search_api). |
 | [Google Public DNS](https://developers.google.com/speed/public-dns/docs/doh/json) | Live JSON resolver, one request per selected type. Requests a zero-length client subnet. The resolver can still see the client address. Temporary and aggregated logging are described in [privacy](https://developers.google.com/speed/public-dns/privacy). [Service terms](https://developers.google.com/speed/public-dns/terms) apply. |
 | [URLhaus](https://urlhaus.abuse.ch/api/), [VirusTotal](https://docs.virustotal.com/reference/public-vs-premium-api), [urlscan](https://urlscan.io/docs/search/) | No browser adapters. Key requirements, quotas and reuse restrictions do not fit account-free operation. No browser CORS access is assumed. Review [abuse.ch terms](https://abuse.ch/terms-and-conditions/), [privacy](https://abuse.ch/privacy-policy/), [urlscan terms](https://urlscan.io/terms/) and [privacy](https://urlscan.io/privacy/). No submissions or fresh scans. |
 | [Internet Archive](https://archive.org/help/wayback_api.php) | The availability API describes a closest capture. Its [terms](https://archive.org/about/terms) could not be verified for this integration. No archive requests or playback in the app. |
 
-Header-only compatibility assessment used responses without investigated domains. Verisign's help response and missing-parameter responses from SSLMate and Google advertised wildcard CORS. This cannot guarantee successful access for data requests. No real investigation data was used. No provider dataset is redistributed or sublicensed. Check downstream sharing rights before exporting evidence.
+## Browser checks
+
+`npm run test:providers:live` is a separate, explicitly invoked network check after `npm run build:enrichment`. It never uses case data. The first script selects each reviewed RDAP, CT and DNS operation independently in the production-policy UI, confirms no provider traffic before approval and permits only the exact approved bodyless GET. It checks all ten supported DNS questions, including empty answers. The second script evaluates IANA, crt.sh and three public IP registries from an isolated fixed-origin probe page using normal CORS, omitted credentials and rejected redirects; that diagnostic allowlist does not change the application's policy. Browser commands run sequentially.
+
+Observed on 2026-12-23 using the real production-policy UI, with no mocked provider responses:
+
+| Provider / operation | Chromium | Firefox | WebKit | Application decision |
+| --- | --- | --- | --- | --- |
+| Verisign .com / .net, PIR .org, SIDN .nl, Nominet .uk, Afnic .fr | All six received | All six received | All six received | Enabled only after domain/request approval |
+| Google DNS A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, DS, DMARC | All ten received | All ten received | All ten received | Live DNS, separately selected; empty records remain valid responses |
+| SSLMate CT | Received | Received | Received | One unauthenticated page of unexpired root-domain issuances |
+| IANA DNS bootstrap | HTTP 200, CORS `*` | HTTP 200, CORS `*` | HTTP 200, CORS `*` | Reviewed entries remain bundled; no runtime bootstrap fetch |
+| ARIN / RIPE / APNIC IP RDAP | All HTTP 200, CORS `*` | All HTTP 200, CORS `*` | All HTTP 200, CORS `*` | Capability verified only; no automatic IP disclosure in the app |
+| crt.sh CT | Unreadable | HTTP 502, no CORS; unreadable | Unreadable | Unsupported; no adapter or app CSP permission |
+
+The 51 UI requests were checked independently for exact consent scope, absence of cookies/referrers/bodies and no pre-approval provider traffic. The 15 separate capability probes do not alter the app allowlist. Initial probes also observed HTTP 200 and CORS `*` from the reviewed registry, Google and SSLMate services; an initial Chromium A request failed transiently, while the final A integration checks passed in all three engines. No CORS workaround is used. Service availability, records and quotas can change. WebKit required the temporary host-library launcher documented in [TESTING.md](../TESTING.md); physical mobile devices, Safari, hosted CI and deployment were not tested. See [verification results](../PROGRESS.md).
+
+All examples are harmless public domains or fixed public resolver/registry addresses. No real investigation data is used. No provider dataset is redistributed or sublicensed. Check downstream sharing rights before exporting evidence.

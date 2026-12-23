@@ -93,7 +93,7 @@ export function DomainSummary({ source }: { source: UrlReview }) {
     ['Registration age', age],
     ['Registration status', defang(data?.rdap?.status[0] ?? '') || 'Unknown'],
     ['Certificate history', data?.certs ? quantity(data.certs.length, 'record') : 'Unknown'],
-    ['DNS records', dns ? quantity(dns, 'answer') : 'Unavailable'],
+    ['DNS records', dns ? quantity(dns, 'answer') : data?.live ? 'No matching answers' : 'Unavailable'],
     ['Reputation', reports.length ? quantity(reports.length, 'report') : 'Unknown'],
     ['Target contact', data?.live ? 'No direct contact' : 'None'],
     ['Evidence coverage', coverage.length - missing.length + ' / ' + coverage.length + ' categories'],

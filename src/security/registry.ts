@@ -90,24 +90,34 @@ export async function lookup(target: Target, id: Service, signal: AbortSignal): 
     !response.body ||
     Number(response.headers.get('Content-Length')) > limits.intelligenceBytes
   )
-    throw Error()
+    throw new ProviderError('Unsupported provider response format or size')
   const reader = response.body.getReader()
   const buffer = new Uint8Array(limits.intelligenceBytes)
   let offset = 0
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) break
-    if (value.byteLength > buffer.length - offset) throw Error()
-    buffer.set(value, offset)
-    offset += value.length
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      if (value.byteLength > buffer.length - offset)
+        throw new ProviderError('Provider response exceeds 1 MiB')
+      buffer.set(value, offset)
+      offset += value.length
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined)
+    reader.releaseLock()
   }
-  const data = readRecord(buffer.subarray(0, offset))
-  if (id === 'RDAP')
-    return { rdap: registration(data, target, 'Registry RDAP', provider.replace(/ RDAP$/, '')) }
-  if (id === 'CT') {
-    const certs = Array.isArray(data) && !data.length ? [] : certificates(data, target)
-    if (certs.some((c) => !c.names.includes(target.parts.registrable))) throw Error()
-    return { certs, ctLoaded: new Date().toISOString(), ctSource: provider }
+  try {
+    const data = readRecord(buffer.subarray(0, offset))
+    if (id === 'RDAP')
+      return { rdap: registration(data, target, 'Registry RDAP', provider.replace(/ RDAP$/, '')) }
+    if (id === 'CT') {
+      const certs = Array.isArray(data) && !data.length ? [] : certificates(data, target)
+      if (certs.some((c) => !c.names.includes(target.parts.registrable))) throw Error()
+      return { certs, ctLoaded: new Date().toISOString(), ctSource: provider }
+    }
+    return { live: { [id]: dnsResponse(data, target.parts.registrable, id) } }
+  } catch {
+    throw new ProviderError('Invalid or mismatched provider record')
   }
-  return { live: { [id]: dnsResponse(data, target.parts.registrable, id) } }
 }

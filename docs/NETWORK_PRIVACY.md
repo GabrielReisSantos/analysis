@@ -2,7 +2,7 @@
 
 The default web and packaged builds use `LOCAL_ONLY`. The typed [policy](../src/security/network.ts) identifies the document origin for static assets independent of evidence. Values remain text and candidate indicators are defanged by default. Those builds never query a target, resolver or reputation service.
 
-Development and the separate web evaluation build have `INTELLIGENCE_OPT_IN` capability. The local approval code loads from the app origin on mode selection. The initial mode is Local Only. Every external request must appear in an approved list. See [provider review and data disclosure](URL_INTELLIGENCE.md).
+Development and the separate opt-in Pages web build have `INTELLIGENCE_OPT_IN` capability. The local approval code loads from the app origin on mode selection. The initial mode is Local Only. Every external request must appear in an approved list. See [provider review and data disclosure](URL_INTELLIGENCE.md).
 
 | Operation | Expected application activity |
 | --- | --- |
@@ -12,8 +12,9 @@ Development and the separate web evaluation build have `INTELLIGENCE_OPT_IN` cap
 | Structure, PE, ELF and findings | Same initial job and in-memory records. No library loading or symbol lookup |
 | Comparison | B uses the same fixed worker script and rereads the A handle locally |
 | URL Intelligence and passive imports | Local parsing, bundled suffix data and bounded file reads only |
-| Passive approval | Selected bodyless GETs to Verisign RDAP for eligible .com and .net roots and SSLMate CT for the public root. One page only |
+| Passive approval | Selected bodyless GETs to the reviewed official registry for .com, .net, .org, .nl, .uk or .fr, and SSLMate CT for the public root. One page only |
 | Separate live DNS approval | One Google Public DNS GET per selected record type at the root or its fixed DMARC label. Resolver activity may reach authoritative nameservers |
+| Public IP registration | IANA allocation matching and optional matching local RDAP imports only. Answer IPs are not transmitted; domain approval does not grant IP disclosure |
 | Decoder | Browser text and byte operations only |
 | Case import | Local UTF-8 read and validation. Reselecting a file can reload the worker |
 | Case, notebook or findings export | Explicit local Blob download and URL revocation |

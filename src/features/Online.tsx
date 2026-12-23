@@ -69,7 +69,7 @@ export default function Online({
             ? 'Timed out after 10 seconds'
             : error instanceof ProviderError
               ? error.message
-              : 'Network, CORS or invalid response'
+              : 'Network or CORS failure'
           if (active.current.has(controller))
             set((prev) => ({
               ...prev,
