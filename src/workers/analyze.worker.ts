@@ -1,3 +1,5 @@
+import { contextualPdfStrings } from '../engines/formats/indicators'
+import { analyzeFormat } from '../engines/formats/registry'
 import { checkPair, differences } from '../engines/compare'
 import { structure } from '../engines/structure'
 import type { Reply, Request } from './protocol'
@@ -39,7 +41,24 @@ self.onmessage = async ({ data: { id, file, job, expected } }: MessageEvent<Requ
     }
     if (job.kind === 'extract') {
       progress(35, 'Extracting strings')
-      return send({ id, kind: 'strings', data: extract(bytes, job.minimum), minimum: job.minimum })
+      const identity = identify(bytes, file.name)
+      let data = extract(bytes, job.minimum, identity.format === 'PDF')
+      if (identity.format === 'PDF') {
+        const result = await analyzeFormat({
+          bytes,
+          sha256: expected!,
+          format: 'PDF',
+          structure: structure(bytes, 'PDF'),
+        })
+        if (result.pdf)
+          data = contextualPdfStrings(
+            data,
+            result.pdf.nameRanges,
+            result.pdf.provenanceRanges,
+            result.pdf.encodedRanges.filter((s) => s.artifactId === result.rootId),
+          )
+      }
+      return send({ id, kind: 'strings', data, minimum: job.minimum })
     }
     progress(15, 'Identifying format')
     const identity = identify(bytes, file.name)
@@ -50,7 +69,7 @@ self.onmessage = async ({ data: { id, file, job, expected } }: MessageEvent<Requ
     progress(45, 'Measuring entropy')
     const distribution = entropy(bytes, 1024)
     progress(65, 'Extracting strings and indicators')
-    const strings = extract(bytes)
+    let strings = extract(bytes, 4, identity.format === 'PDF')
     let delta
     if (job.baseline) {
       progress(85, 'Comparing original bytes')
@@ -60,6 +79,21 @@ self.onmessage = async ({ data: { id, file, job, expected } }: MessageEvent<Requ
         return send({ id, kind: 'error', message: 'Baseline changed. Reopen File A.' })
       delta = differences(a, bytes)
     }
+    progress(90, 'Parsing format structures')
+    const parsedStructure = structure(bytes, identity.format)
+    const formatAnalysis = await analyzeFormat({
+      bytes,
+      sha256: digests['SHA-256'],
+      format: identity.format,
+      structure: parsedStructure,
+    })
+    if (formatAnalysis.pdf)
+      strings = contextualPdfStrings(
+        strings,
+        formatAnalysis.pdf.nameRanges,
+        formatAnalysis.pdf.provenanceRanges,
+        formatAnalysis.pdf.encodedRanges.filter((s) => s.artifactId === formatAnalysis.rootId),
+      )
     progress(95, 'Preparing workspace')
     send(
       {
@@ -67,7 +101,8 @@ self.onmessage = async ({ data: { id, file, job, expected } }: MessageEvent<Requ
         kind: 'analysis',
         delta,
         data: {
-          structure: structure(bytes, identity.format),
+          structure: parsedStructure,
+          formatAnalysis,
           bytes,
           identity,
           digests,
@@ -77,7 +112,15 @@ self.onmessage = async ({ data: { id, file, job, expected } }: MessageEvent<Requ
           date: new Date().toISOString(),
         },
       },
-      [bytes.buffer, distribution.blocks.buffer],
+      [
+        ...new Set([
+          bytes.buffer,
+          distribution.blocks.buffer,
+          ...formatAnalysis.artifacts.flatMap((a) =>
+            a.bytes && a.bytes.buffer instanceof ArrayBuffer ? [a.bytes.buffer] : [],
+          ),
+        ]),
+      ],
     )
   } catch {
     send({ id, kind: 'error', message: 'Analysis failed. Check file access and try again.' })

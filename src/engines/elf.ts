@@ -23,6 +23,19 @@ const segmentTypes = [
   'Program headers',
   'TLS',
 ]
+const osABI: Record<number, string> = {
+  0: 'System V',
+  3: 'GNU/Linux',
+  6: 'Solaris',
+  9: 'FreeBSD',
+  12: 'OpenBSD',
+}
+const extendedSegments: Record<number, string> = {
+  0x6474e550: 'GNU exception frame',
+  0x6474e551: 'GNU stack',
+  0x6474e552: 'GNU RELRO',
+  0x6474e553: 'GNU properties',
+}
 const sectionTypes: Record<number, string> = {
   0: 'Null',
   1: 'Program data',
@@ -57,6 +70,14 @@ export function parseELF(p: Parser) {
   p.field('Data encoding', 5, 1, 'Byte order used by all multibyte fields.', () =>
     p.le ? 'Little-endian' : 'Big-endian',
   )
+  p.field(
+    'OS ABI',
+    7,
+    1,
+    'Declared operating-system ABI; not a verified execution environment.',
+    (v) => osABI[Number(v)] ?? 'Other ABI ' + v,
+  )
+  p.field('ABI version', 8, 1, 'Version of the declared ABI.')
   p.field(
     'File type',
     16,
@@ -120,7 +141,7 @@ export function parseELF(p: Parser) {
       offset: at,
       size: ps,
       value:
-        (segmentTypes[kind] ?? 'Type ' + kind) +
+        (segmentTypes[kind] ?? extendedSegments[kind] ?? 'Type ' + kind) +
         ' · ' +
         permissions +
         ' · VA ' +
@@ -156,6 +177,24 @@ export function parseELF(p: Parser) {
     }
     if (kind === 1 && BigInt(size) > mem)
       p.warn('invalid', 'Load segment file size exceeds memory size.', segment)
+    if (kind === 3 && segment.target) {
+      const interpreter = p.name(offset, offset + size, segment, 1024)
+      if (interpreter?.size)
+        p.output.fields.push({
+          ...interpreter,
+          label: 'Interpreter',
+          explanation: 'Declared runtime interpreter path. No file is opened, resolved or executed.',
+          target: { offset: at, size: ps },
+        })
+    }
+    if (kind === 0x6474e551)
+      segment.explanation =
+        'GNU stack permission request. ' +
+        (flags & 1 ? 'Executable stack requested.' : 'No executable-stack flag declared.') +
+        ' This does not verify runtime NX enforcement.'
+    if (kind === 0x6474e552)
+      segment.explanation =
+        'Declared GNU read-only-after-relocation segment. Full RELRO requires additional dynamic binding checks; runtime enforcement is unverified.'
     p.output.programs.push(segment)
   }
   if (!ambiguousEntry && mappedEntry !== undefined) entry.target = { offset: mappedEntry, size: 1 }

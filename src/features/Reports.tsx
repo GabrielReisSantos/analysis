@@ -40,6 +40,7 @@ export function Reports({
           'Scope and methodology',
           'File identification',
           'File hashes',
+          ...(w?.data.formatAnalysis?.pdf ? (['PDF analysis', 'Format findings'] as Section[]) : []),
           'Selected evidence',
           'Limitations',
         ],
@@ -226,19 +227,25 @@ export function Reports({
             <button onClick={() => toggle([...sections])}>Select all</button>
           </div>
           <div className="sectionList">
-            {sections.map((x, i) => (
-              <label key={x}>
-                <input
-                  type="checkbox"
-                  checked={enabled.includes(x)}
-                  onChange={(e) =>
-                    toggle(e.target.checked ? [...enabled, x] : enabled.filter((v) => v !== x))
-                  }
-                />
-                <small>{String(i + 1).padStart(2, '0')}</small>
-                {x}
-              </label>
-            ))}
+            {sections
+              .filter((x) =>
+                w?.data.formatAnalysis?.pdf
+                  ? x !== 'PE and ELF findings'
+                  : x !== 'PDF analysis' && x !== 'Format findings',
+              )
+              .map((x, i) => (
+                <label key={x}>
+                  <input
+                    type="checkbox"
+                    checked={enabled.includes(x)}
+                    onChange={(e) =>
+                      toggle(e.target.checked ? [...enabled, x] : enabled.filter((v) => v !== x))
+                    }
+                  />
+                  <small>{String(i + 1).padStart(2, '0')}</small>
+                  {x}
+                </label>
+              ))}
           </div>
         </section>
         <section className="panel">

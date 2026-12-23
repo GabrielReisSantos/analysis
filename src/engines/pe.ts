@@ -281,6 +281,7 @@ export function parsePE(p: Parser) {
     if (size) item.target = { offset: loc.offset, size }
     if (i === 0) readExports(p, d, loc.offset, resolve)
     if (i === 1) readImports(p, d, loc.offset, resolve, plus)
+    if (i === 9) readTls(p, d, loc.offset, resolve, plus, p.uint(o + (plus ? 24 : 28), plus ? 8 : 4))
     if (i === 13) p.warn('unsupported', 'Delay-load imports are not traversed.', d)
   }
 }
@@ -413,4 +414,100 @@ function readExports(p: Parser, d: Directory, at: number, resolve: Resolve) {
     if (!p.visit(d)) return
     if (!seen.has(i)) emit(i, addresses.offset + i * 4)
   }
+}
+
+function readTls(
+  p: Parser,
+  d: Directory,
+  at: number,
+  resolve: Resolve,
+  plus: boolean,
+  imageBase: bigint,
+) {
+  const width = plus ? 8 : 4,
+    minimum = width * 4 + 8
+  if (d.length < minimum) {
+    p.warn('invalid', 'Truncated TLS directory.', d)
+    return
+  }
+  const fields: Field[] = []
+  for (const [i, label] of [
+    'TLS template start VA',
+    'TLS template end VA',
+    'TLS index VA',
+    'TLS callbacks VA',
+  ].entries())
+    p.field(
+      label,
+      at + i * width,
+      width,
+      'Preferred virtual address declared by the TLS directory; not an RVA or evidence of execution.',
+      'hex',
+      fields,
+    )
+  p.field(
+    'TLS zero fill',
+    at + 4 * width,
+    4,
+    'Declared zero-initialized template bytes; no allocation is made.',
+    'decimal',
+    fields,
+  )
+  p.field(
+    'TLS characteristics',
+    at + 4 * width + 4,
+    4,
+    'Declared TLS alignment and reserved bits.',
+    'hex',
+    fields,
+  )
+  p.output.directories.push(...fields)
+  const locate = (va: bigint, size: number) => {
+    const rva = va - imageBase
+    return rva >= 0n && rva <= 0xffffffffn ? resolve(Number(rva), size) : undefined
+  }
+  const start = p.uint(at, width),
+    end = p.uint(at + width, width),
+    index = p.uint(at + 2 * width, width),
+    callbacks = p.uint(at + 3 * width, width)
+  if ((start === 0n) !== (end === 0n) || end < start || (start && end - start > BigInt(p.bytes.length)))
+    p.warn('invalid', 'Unsafe TLS template interval.', fields[0])
+  else if (start && end > start) {
+    const target = locate(start, Number(end - start))
+    if (target) fields[0].target = { offset: target.offset, size: Number(end - start) }
+    else p.warn('invalid', 'TLS template has no unique file mapping.', fields[0])
+  }
+  if (index) {
+    const target = locate(index, 4)
+    if (target) fields[2].target = { offset: target.offset, size: 4 }
+    else p.warn('invalid', 'TLS index has no unique file mapping.', fields[2])
+  }
+  if (!callbacks) return
+  for (let i = 0; i < 128; i++) {
+    if (!p.visit(fields[3])) return
+    const slot = locate(callbacks + BigInt(i * width), width)
+    if (!slot) {
+      p.warn('invalid', 'Unmapped or unterminated TLS callback array.', fields[3])
+      return
+    }
+    const value = p.uint(slot.offset, width)
+    if (!value) {
+      const whole = locate(callbacks, (i + 1) * width)
+      if (whole) fields[3].target = { offset: whole.offset, size: (i + 1) * width }
+      else p.warn('unsupported', 'TLS callback array crosses a contiguous mapping boundary.', fields[3])
+      return
+    }
+    const field = p.field(
+      'TLS callback ' + i,
+      slot.offset,
+      width,
+      'Declared callback address. It is not executed and does not establish malicious intent.',
+      'hex',
+      p.output.directories,
+    )
+    const target = locate(value, 1)
+    if (target) field.target = { offset: target.offset, size: 1 }
+    else p.warn('invalid', 'TLS callback has no unique file mapping.', field)
+  }
+  p.warn('limit', 'TLS callback inspection limited to 128 entries.', fields[3])
 }

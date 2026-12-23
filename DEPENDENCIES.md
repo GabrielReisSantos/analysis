@@ -39,3 +39,7 @@ The [pseudocode review](docs/RE_PSEUDOCODE.md) evaluated Ghidra, angr and RetDec
 ## Local disassembler
 
 See the [decoder dependency review](docs/RE_DECODER.md) for iced-x86, Capstone, the approval gate and browser security requirements.
+
+## Local PDF classification data
+
+The original PDF parser adds no runtime package. Bounded native DecompressionStream and local byte transforms handle the supported filters. IANA special-purpose IPv4/IPv6 metadata is pinned in src/data/special-ip-ranges.json with official source URLs and the review date 2026-12-23. Longest-prefix labels are local context, not a reachability determination; no runtime updater or lookup is used. Domain special-use labels are conservative local classifications. Review source data updates separately.

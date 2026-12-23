@@ -12,6 +12,7 @@ export interface Evidence extends Span {
 export interface Indicator extends Evidence {
   context: string
   count: number
+  occurrences?: Span[]
 }
 export const defang = (s: string) =>
   s.replace(/^http/i, 'hxxp').replaceAll('.', '[.]').replaceAll('@', '[@]').replaceAll(':', '[:]')
@@ -49,9 +50,10 @@ function category(v: string) {
   if (domain.test(v)) return 'Domain'
 }
 const encoder = new TextEncoder()
-export function indicators() {
+export function indicators(retainOccurrences = false) {
   const found = new Map<string, Indicator>()
-  let partial = false
+  let partial = false,
+    occurrenceCount = 0
   function scan(row: Evidence) {
     const lengthOf = (s: string) =>
       row.encoding.startsWith('UTF-16')
@@ -83,23 +85,35 @@ export function indicators() {
       if (row.category === 'Plain text') row.category = kind
       if (kind === 'File reference') continue
       const key = row.encoding + '\0' + value
+      const span = { offset: row.offset + lengthOf(row.value.slice(0, start)), size: lengthOf(value) }
       const previous = found.get(key)
       if (previous) {
         previous.count++
+        if (retainOccurrences) {
+          if (occurrenceCount < limits.indicators) {
+            previous.occurrences!.push(span)
+            occurrenceCount++
+          } else partial = true
+        }
         continue
       }
       if (found.size >= limits.indicators) {
         partial = true
         continue
       }
+      if (retainOccurrences && occurrenceCount >= limits.indicators) {
+        partial = true
+        continue
+      }
+      if (retainOccurrences) occurrenceCount++
       found.set(key, {
         value,
         category: kind,
         encoding: row.encoding,
         count: 1,
         context: row.value,
-        offset: row.offset + lengthOf(row.value.slice(0, start)),
-        size: lengthOf(value),
+        ...span,
+        ...(retainOccurrences ? { occurrences: [span] } : {}),
         length: Array.from(value).length,
         truncated: false,
       })

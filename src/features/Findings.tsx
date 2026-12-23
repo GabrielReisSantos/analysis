@@ -1,3 +1,4 @@
+import { PdfFindings } from './PdfFindings'
 import { candidate } from '../engines/url'
 import { useState } from 'react'
 import { levels, report, type Finding } from '../engines/findings'
@@ -94,6 +95,8 @@ export function Findings({ w, version }: { w: Workspace; version: string }) {
         These observations describe the current scan. Severity helps prioritize review. Confidence
         describes how directly the evidence supports each observation.
       </p>
+      {w.data.formatAnalysis?.pdf && <PdfFindings w={w} />}
+      {w.data.formatAnalysis?.pdf && <h2>General static observations</h2>}
       <div className="tools" onChange={() => set(0)}>
         <input
           type="search"

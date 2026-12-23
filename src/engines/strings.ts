@@ -22,12 +22,12 @@ function utf8(a: Uint8Array, i: number) {
   const p = (c & 7) * 262144 + (b & 63) * 4096 + (d & 63) * 64 + (e & 63)
   return p >= 65536 && p <= 1114111 ? p : -1
 }
-export function extract(a: Uint8Array, min = 4) {
+export function extract(a: Uint8Array, min = 4, retainOccurrences = false) {
   checkSize(a.length)
   if (!Number.isInteger(min) || min < 1 || min > limits.minimum)
     throw new RangeError('Invalid minimum length')
   const rows: Evidence[] = [],
-    ioc = indicators()
+    ioc = indicators(retainOccurrences)
   let mayContainWide = false
   let budget = limits.totalCharacters,
     limited = false,

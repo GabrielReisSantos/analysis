@@ -1,4 +1,4 @@
-# Binary Analysis Studio 1.5.2 · Offline Edition
+# Binary Analysis Studio 1.6.2 · Offline Edition
 
 Gabriel Reis Santos · MIT · **Unsigned development build**. No public release has been approved. Verify the archive before extraction or execution. Read VERIFY.md (in the repository, docs/RELEASE_SIGNING.md) from a trusted copy first. A checksum delivered with an untrusted archive cannot authenticate its author.
 
@@ -16,6 +16,10 @@ Use **Overview** to inspect mapped sections. Select an instruction and open **An
 
 Open **Educational Emulator** for a separate, local teaching CPU. Choose a built-in exercise and use Step or Run. Check a line to break before it runs. The CPU never receives a file.
 
+## PDF Inspector
+
+Local PDF objects/references, bounded supported stream decoding, inert action text, attachments, contextual indicators and PDF reports work without external services. Decoded byte coordinates remain attached to their own artifact. Encryption is detected only; no document code executes or provenance authenticity is claimed. See docs/PDF_ANALYSIS.md in the source checkout for coverage and limits. Portable case/1 bookmarks still reference original file bytes; decoded evidence is available in explicit PDF reports.
+
 ## URL Intelligence
 
 Open URL Intelligence without a binary. Inspect defanged addresses, import matching RDAP and certificate JSON or paste existing records under Evidence. Passive Intelligence is import-only here. Live DNS is excluded. Use ISO timestamps with a timezone. Each file is limited to 1 MiB and each array to 200 certificates. Records stay in memory. Only explicit bookmarks enter the notebook. The bundled Public Suffix List is version 20260129.1928-1. This edition includes no online lookup client.
@@ -23,7 +27,7 @@ Open URL Intelligence without a binary. Inspect defanged addresses, import match
 ## Start and stop
 
 1. After verifying the ZIP, extract into a fresh private directory. Do not mix files from different builds or put evidence or reports in the package. The launcher rejects extra files, even hidden OS metadata. Keep the system's security protections enabled.
-2. Open a terminal in the extracted Binary-Analysis-Studio-v1.5.2 directory. Verify and start as below. The helper scripts perform the same startup check.
+2. Open a terminal in the extracted Binary-Analysis-Studio-v1.6.2 directory. Verify and start as below. The helper scripts perform the same startup check.
 3. Open the exact printed http://127.0.0.1 address, including its automatically allocated port, in a clean browser profile. Leave the terminal open. Do not use file:// or another machine. The address can change on each launch.
 4. Check **Offline Edition** and **Security and Privacy**. Open Sample Library and choose Start Analysis on a local exercise. The server supplies static assets to the browser. Selected files stay in the browser. Save any intended exports separately. Clear Session, close the tab and press Ctrl+C in the terminal to stop.
 

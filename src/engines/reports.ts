@@ -15,6 +15,8 @@ export const sections = [
   'Entropy analysis',
   'File structure',
   'PE and ELF findings',
+  'PDF analysis',
+  'Format findings',
   'Candidate indicators',
   'Selected evidence',
   'Binary comparison',
@@ -81,9 +83,13 @@ export function buildReport({
   )
   const allowed = new Set(evidence.map((e) => e.id))
   const d = w?.data
+  const model = d?.formatAnalysis,
+    pdf = model?.pdf
+  const location = (s: import('./formats/model').ByteLocation) =>
+    s.kind + ' · artifact ' + s.artifactId + ' @ ' + s.offset + ' + ' + s.size + ' B'
   const data: { title: Section; rows: Row[] }[] = []
   function add(title: Section, rows: Row[]) {
-    if (!enabled.includes(title)) return
+    if (!enabled.includes(title) || (d?.formatAnalysis?.pdf && title === 'PE and ELF findings')) return
     const kept = rows.slice(0, limits.reportRows).map(([a, b]): Row => [protect(a), protect(b)])
     if (rows.length > kept.length)
       kept.push([
@@ -134,12 +140,21 @@ export function buildReport({
   )
   add(
     'File structure',
-    d
-      ? [...d.structure.fields, ...d.structure.sections, ...d.structure.directories].map((f) => [
-          f.label + ' @ ' + f.offset,
-          f.value + ('permissions' in f ? ' · ' + f.permissions : ''),
+    pdf
+      ? pdf.objects.map((o): Row => [
+          'Object ' + o.number + ' ' + o.generation,
+          location(o.source) +
+            ' · ' +
+            (o.active ? 'active' : 'inactive / superseded') +
+            ' · ' +
+            o.value.kind,
         ])
-      : [],
+      : d
+        ? [...d.structure.fields, ...d.structure.sections, ...d.structure.directories].map((f) => [
+            f.label + ' @ ' + f.offset,
+            f.value + ('permissions' in f ? ' · ' + f.permissions : ''),
+          ])
+        : [],
   )
   add(
     'PE and ELF findings',
@@ -164,13 +179,117 @@ export function buildReport({
       : [],
   )
   add(
-    'Candidate indicators',
-    d
-      ? d.strings.indicators.map((i) => [
-          i.category + ' @ ' + i.offset,
-          defang(i.value) + ' × ' + i.count,
-        ])
+    'PDF analysis',
+    pdf && model
+      ? [
+          ['Parser', model.parser.id + ' / ' + model.parser.version + ' · ' + model.coverage],
+          ['PDF version', pdf.version],
+          [
+            'Parsed / declared pages',
+            (pdf.pages ?? 'Unknown') + ' / ' + (pdf.declaredPages ?? 'Unknown'),
+          ],
+          ['Encryption', pdf.encryption],
+          [
+            'Cross-references',
+            pdf.xref.tables +
+              ' tables · ' +
+              pdf.xref.streams +
+              ' streams · ' +
+              pdf.revisions +
+              ' revisions',
+          ],
+          [
+            'Interpretation',
+            'Static declarations only. No actions executed. C2PA authenticity and signatures are unverified.',
+          ],
+          ...(!hide.includes('Extracted strings')
+            ? pdf.metadata.map((m): Row => [
+                'Metadata · ' + m.label,
+                m.value + ' · ' + location(m.source),
+              ])
+            : []),
+          ...pdf.actions
+            .filter((a) => !hide.includes('Indicators') || a.kind !== 'URI')
+            .map((a): Row => [
+              'Action · object ' + a.object,
+              a.kind +
+                ' · ' +
+                (a.automatic ? 'automatic trigger reference' : 'no resolved automatic trigger') +
+                ' · source inspection ' +
+                (a.javascript ?? 'not JavaScript') +
+                ' · evidence ' +
+                a.evidenceId,
+            ]),
+          ...pdf.attachments.map((a): Row => [
+            'Attachment · Filespec ' + a.object,
+            (hide.includes('Filenames') ? '[Filename withheld]' : a.name) +
+              ' · stream ' +
+              a.streamObject +
+              ' · ' +
+              a.role +
+              ' · ' +
+              a.coverage +
+              ' · authenticity unverified',
+          ]),
+          ...(!hide.includes('Extracted strings')
+            ? pdf.decodedLiterals.map((d): Row => [
+                'Decoded literal',
+                d.method + ' · ' + d.preview + ' · ' + location(d.source) + ' · child ' + d.artifactId,
+              ])
+            : []),
+          ...model.artifacts.map((a): Row => [
+            'Artifact · ' + a.id,
+            (hide.includes('Filenames') ? '[Name withheld]' : a.name) +
+              ' · ' +
+              a.byteLength +
+              ' B · ' +
+              a.coordinateSpace +
+              ' · parent ' +
+              (a.parentId ?? 'none') +
+              (a.origin ? ' · origin ' + location(a.origin) : '') +
+              ' · ' +
+              a.transformations
+                .map((t) => t.method + ' ' + t.inputBytes + ' → ' + t.outputBytes)
+                .join(' → '),
+          ]),
+        ]
       : [],
+  )
+  add(
+    'Format findings',
+    model?.pdfFindings
+      ?.filter((f) => !hide.includes('Indicators') || !f.explanation.includes('URI'))
+      .map((f): Row => [
+        f.ruleId + ' v' + f.ruleVersion + ' · ' + f.title,
+        f.severity +
+          ' · ' +
+          f.confidence +
+          ' confidence · ' +
+          f.explanation +
+          '\nPossible explanation · ' +
+          f.alternative +
+          '\n' +
+          f.limitations +
+          (f.source ? '\n' + location(f.source) : ''),
+      ]) ?? [],
+  )
+  add(
+    'Candidate indicators',
+    model?.pdf
+      ? (model.indicators ?? []).map((i): Row => [
+          i.category + ' · ' + i.classification,
+          i.defanged +
+            ' · ' +
+            i.purpose +
+            ' · ' +
+            i.occurrences.map((o) => location(o.source)).join(' ; '),
+        ])
+      : d
+        ? d.strings.indicators.map((i): Row => [
+            i.category + ' @ ' + i.offset,
+            defang(i.value) + ' × ' + i.count,
+          ])
+        : [],
   )
   add(
     'Selected evidence',
@@ -247,12 +366,13 @@ export function buildReport({
       'Coverage',
       'String, symbol, finding and report limits apply. Imported records are untrusted. Digest matches confirm file identity only.',
     ],
+    ...(model?.warnings ?? []).map((x): Row => [x.code, x.message]),
     ...(d?.structure.warnings ?? []).map((x): Row => [x.code, x.message]),
   ])
   add('Appendix', [
     [
       'Offsets',
-      'Zero-based byte positions. Times in analyst activity are local session events expressed in UTC.',
+      'Zero-based positions in the explicitly named file/artifact coordinate space. Decoded offsets are not original file offsets. Times in analyst activity are local session events expressed in UTC.',
     ],
     ['Evidence', 'Observed or derived values are separate from analyst interpretations.'],
   ])
@@ -271,6 +391,7 @@ export function buildReport({
         d.strings.clipped ||
         d.strings.indicatorLimit ||
         d.structure.warnings.length ||
+        d.formatAnalysis?.warnings.length ||
         w?.findings.length === limits.findings)
         ? ' Source analysis has coverage warnings.'
         : ''),

@@ -1,0 +1,614 @@
+/* Static layout tokens preserve the strict style policy: no style attributes. */
+.content:has(.workbench) {
+  padding: 12px 16px;
+  gap: 8px;
+}
+.content:has(.workbench) .re-title {
+  margin: 0;
+  gap: 8px;
+}
+.content:has(.workbench) .re-title h1 {
+  font-size: 19px;
+}
+.content:has(.workbench) > .re-tabs {
+  margin: 0;
+  gap: 4px;
+}
+.content:has(.workbench) .re-translate {
+  gap: 5px;
+}
+.workbench {
+  --re-left: 220px;
+  --re-right: 280px;
+  --re-bottom: 120px;
+  --re-text: 13px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 260px);
+  min-height: 500px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.workbench-toolbar {
+  padding: 5px 8px;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.workbench :is(button, input, select) {
+  font-size: 12px;
+}
+.workbench-toolbar label {
+  font-size: 11px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.workbench-toolbar select {
+  padding: 3px;
+}
+.workbench-grid {
+  display: grid;
+  grid-template-columns: var(--re-left) 6px minmax(0, 1fr) 6px var(--re-right);
+  flex: 1;
+  min-height: 180px;
+  min-width: 0;
+}
+.workbench[data-explorer='false'] .workbench-grid {
+  grid-template-columns: minmax(0, 1fr) 6px var(--re-right);
+}
+.workbench[data-inspector='false'] .workbench-grid {
+  grid-template-columns: var(--re-left) 6px minmax(0, 1fr);
+}
+.workbench[data-explorer='false'][data-inspector='false'] .workbench-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workbench-explorer,
+.workbench-inspector,
+.workbench-primary,
+.workbench-split {
+  min-width: 0;
+  overflow: auto;
+  padding: 8px;
+  scrollbar-width: thin;
+}
+.workbench-center {
+  min-width: 0;
+  overflow: hidden;
+  display: grid;
+}
+.workbench-primary {
+  container-type: inline-size;
+}
+.workbench-center[data-split='true'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.workbench-split {
+  border-left: 1px solid var(--border);
+}
+.workbench h2 {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.workbench p,
+.workbench small {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.workbench p {
+  margin: 6px 0;
+}
+.workbench .panel {
+  padding: 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.workbench .re-layout {
+  display: block;
+}
+.workbench .re-listing .tools {
+  gap: 5px;
+}
+.workbench .re-listing .tools input {
+  min-width: 0;
+  max-width: 100%;
+}
+.workbench .re-details {
+  width: auto;
+  max-width: none;
+  max-height: none;
+  min-width: 0;
+  resize: none;
+  overflow: visible;
+}
+.workbench .re-line {
+  font-size: var(--re-text);
+}
+.workbench .re-line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workbench .re-line:focus-visible {
+  outline-offset: -2px;
+}
+.workbench .re-scroll {
+  max-height: none;
+}
+.workbench[data-density='Compact'] .re-line {
+  padding-block: 3px;
+}
+.workbench[data-density='Comfortable'] .re-line {
+  padding-block: 8px;
+}
+.workbench .re-details code {
+  overflow-wrap: anywhere;
+}
+.workbench-explorer .explorer-category {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+}
+.workbench-explorer input {
+  min-width: 0;
+  width: 100%;
+  margin-bottom: 6px;
+}
+.explorer-entry {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  width: 100%;
+  padding: 5px;
+  background: transparent;
+  border-color: transparent;
+}
+.explorer-entry bdi {
+  font: var(--re-text)/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+.explorer-entry small {
+  font-size: 10px;
+}
+.explorer-entry[aria-pressed='true'] {
+  border-color: var(--cyan);
+}
+.workbench .re-sections {
+  max-height: none;
+}
+.workbench-sizer {
+  background: var(--border);
+  touch-action: none;
+  cursor: col-resize;
+  min-width: 6px;
+}
+.workbench-sizer:focus-visible,
+.workbench-sizer:hover {
+  outline: none;
+  background: var(--cyan);
+}
+.workbench-sizer.bottom {
+  height: 6px;
+  cursor: row-resize;
+  flex: none;
+}
+.workbench-dock {
+  height: var(--re-bottom);
+  min-height: 120px;
+  flex: none;
+  overflow: auto;
+}
+.dock-tabs {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  padding: 4px 8px;
+  gap: 4px;
+  z-index: 1;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.dock-tabs button {
+  flex: none;
+  padding: 4px 6px;
+}
+.dock-tabs button[aria-pressed='true'] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.dock-content {
+  padding: 4px 8px 8px;
+  overflow-wrap: anywhere;
+}
+.dock-result {
+  display: block;
+  background: none;
+  border-color: transparent;
+  font: var(--re-text)/1.5 var(--mono);
+  padding: 2px 6px;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.dock-result[aria-pressed='true'] {
+  border-color: var(--cyan);
+}
+.location-tabs {
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin-bottom: 5px;
+}
+.location-tabs > * {
+  flex: none;
+}
+.location-tab {
+  display: inline-flex;
+}
+.location-tab button {
+  padding: 3px 6px;
+  font: 11px var(--mono);
+}
+.location-tab button[aria-pressed='true'] {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+.workbench-breadcrumb {
+  font-size: 11px;
+  color: var(--sub);
+  margin-bottom: 5px;
+  overflow-wrap: anywhere;
+}
+.workbench-copy {
+  padding: 4px 8px;
+  border-top: 1px solid var(--border);
+}
+.instruction-menu {
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--cyan);
+  background: var(--surface);
+  margin-block: 5px;
+}
+.instruction-menu button {
+  text-align: left;
+}
+.assembly-hex {
+  min-width: 0;
+}
+.assembly-hex-rows {
+  overflow: auto;
+}
+.assembly-hex-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: pre;
+  font: var(--re-text)/1.5 var(--mono);
+}
+.assembly-hex-row > div {
+  display: grid;
+  grid-template-columns: repeat(16, 2.4ch);
+}
+.assembly-hex-row button {
+  padding: 1px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+}
+.assembly-hex-row button[aria-pressed='true'] {
+  color: var(--cyan);
+  background: #16425b;
+}
+.assembly-hex-row code {
+  font: inherit;
+}
+@container (max-width: 740px) {
+  .re-columns {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@container (max-width: 520px) {
+  .re-line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+  .re-line > span:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  div.re-line > span:nth-child(2) {
+    display: none;
+  }
+}
+@media (max-width: 1150px) {
+  .workbench-grid {
+    min-height: 180px;
+    grid-template-columns: min(var(--re-left), 25%) 6px minmax(0, 1fr) 6px min(var(--re-right), 30%);
+  }
+  .workbench-center[data-split='true'] {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+  .workbench-center[data-split='true'] .workbench-primary {
+    overflow: visible;
+  }
+  .workbench-split {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    min-height: 180px;
+  }
+}
+@media (max-width: 900px) {
+  .workbench {
+    height: auto;
+    min-height: 0;
+  }
+  .workbench .workbench-grid {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .workbench-center {
+    order: 0;
+    min-height: 260px;
+    overflow: visible;
+  }
+  .workbench-primary {
+    overflow: visible;
+  }
+  .workbench-inspector {
+    order: 1;
+    max-height: 500px;
+    border-top: 1px solid var(--border);
+  }
+  .workbench-explorer {
+    order: 2;
+    max-height: 300px;
+    border-top: 1px solid var(--border);
+  }
+  .workbench-sizer.left,
+  .workbench-sizer.right {
+    display: none;
+  }
+  .content:has(.workbench) {
+    padding: 10px;
+  }
+  .workbench-toolbar {
+    flex-wrap: wrap;
+  }
+  .workbench-dock {
+    height: var(--re-bottom);
+  }
+  .workbench .re-listing .tools input {
+    width: 100%;
+  }
+  .workbench .re-details {
+    max-height: none;
+  }
+}
+.workbench[data-left='180'] {
+  --re-left: 180px;
+}
+.workbench[data-left='200'] {
+  --re-left: 200px;
+}
+.workbench[data-left='220'] {
+  --re-left: 220px;
+}
+.workbench[data-left='240'] {
+  --re-left: 240px;
+}
+.workbench[data-left='260'] {
+  --re-left: 260px;
+}
+.workbench[data-left='280'] {
+  --re-left: 280px;
+}
+.workbench[data-left='300'] {
+  --re-left: 300px;
+}
+.workbench[data-left='320'] {
+  --re-left: 320px;
+}
+.workbench[data-left='340'] {
+  --re-left: 340px;
+}
+.workbench[data-left='360'] {
+  --re-left: 360px;
+}
+.workbench[data-left='380'] {
+  --re-left: 380px;
+}
+.workbench[data-left='400'] {
+  --re-left: 400px;
+}
+.workbench[data-right='220'] {
+  --re-right: 220px;
+}
+.workbench[data-right='240'] {
+  --re-right: 240px;
+}
+.workbench[data-right='260'] {
+  --re-right: 260px;
+}
+.workbench[data-right='280'] {
+  --re-right: 280px;
+}
+.workbench[data-right='300'] {
+  --re-right: 300px;
+}
+.workbench[data-right='320'] {
+  --re-right: 320px;
+}
+.workbench[data-right='340'] {
+  --re-right: 340px;
+}
+.workbench[data-right='360'] {
+  --re-right: 360px;
+}
+.workbench[data-right='380'] {
+  --re-right: 380px;
+}
+.workbench[data-right='400'] {
+  --re-right: 400px;
+}
+.workbench[data-right='420'] {
+  --re-right: 420px;
+}
+.workbench[data-right='440'] {
+  --re-right: 440px;
+}
+.workbench[data-right='460'] {
+  --re-right: 460px;
+}
+.workbench[data-right='480'] {
+  --re-right: 480px;
+}
+.workbench[data-right='500'] {
+  --re-right: 500px;
+}
+.workbench[data-bottom='120'] {
+  --re-bottom: 120px;
+}
+.workbench[data-bottom='140'] {
+  --re-bottom: 140px;
+}
+.workbench[data-bottom='160'] {
+  --re-bottom: 160px;
+}
+.workbench[data-bottom='180'] {
+  --re-bottom: 180px;
+}
+.workbench[data-bottom='200'] {
+  --re-bottom: 200px;
+}
+.workbench[data-bottom='220'] {
+  --re-bottom: 220px;
+}
+.workbench[data-bottom='240'] {
+  --re-bottom: 240px;
+}
+.workbench[data-bottom='260'] {
+  --re-bottom: 260px;
+}
+.workbench[data-bottom='280'] {
+  --re-bottom: 280px;
+}
+.workbench[data-bottom='300'] {
+  --re-bottom: 300px;
+}
+.workbench[data-bottom='320'] {
+  --re-bottom: 320px;
+}
+.workbench[data-bottom='340'] {
+  --re-bottom: 340px;
+}
+.workbench[data-bottom='360'] {
+  --re-bottom: 360px;
+}
+.workbench[data-bottom='380'] {
+  --re-bottom: 380px;
+}
+.workbench[data-bottom='400'] {
+  --re-bottom: 400px;
+}
+.workbench[data-font='12'] {
+  --re-text: 12px;
+}
+.workbench[data-font='13'] {
+  --re-text: 13px;
+}
+.workbench[data-font='14'] {
+  --re-text: 14px;
+}
+.workbench[data-font='16'] {
+  --re-text: 16px;
+}
+
+@media (min-width: 901px) {
+  .shell:has(.re-full[aria-pressed='true']) .workbench {
+    height: calc(100dvh - 150px);
+  }
+  .shell:has(.re-full[aria-pressed='true']) .workbench .re-scroll {
+    max-height: none;
+  }
+}
+@media (min-width: 901px) and (max-width: 1150px) {
+  .workbench[data-explorer='false'] .workbench-grid {
+    grid-template-columns: minmax(0, 1fr) 6px min(var(--re-right), 35%);
+  }
+  .workbench[data-inspector='false'] .workbench-grid {
+    grid-template-columns: min(var(--re-left), 30%) 6px minmax(0, 1fr);
+  }
+  .workbench[data-explorer='false'][data-inspector='false'] .workbench-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Preserve the bounded listing scroll surface and its saved position across views. */
+.workbench-primary {
+  display: flex;
+  flex-direction: column;
+}
+.workbench-primary > .location-tabs,
+.workbench-primary > .workbench-breadcrumb,
+.workbench-primary > .workbench-copy {
+  flex: none;
+}
+.workbench .re-center-layout {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 300px;
+}
+.workbench .re-center-layout .re-listing {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.workbench .re-listing > :not(.re-scroll) {
+  flex: none;
+}
+.workbench .re-scroll {
+  flex: 1;
+  min-height: 160px;
+}
+@media (max-width: 900px) {
+  .workbench-primary {
+    display: block;
+  }
+  .workbench .re-center-layout {
+    display: block;
+    min-height: 0;
+  }
+  .workbench .re-scroll {
+    max-height: 440px;
+  }
+}
+
+/* Keep address columns intact in narrow splits and contain listing metadata. */
+.assembly-hex-row {
+  width: max-content;
+  min-width: 100%;
+}
+.assembly-hex-row > code {
+  flex: none;
+  white-space: pre;
+}
+.assembly-hex-row > div {
+  flex: none;
+}
+.workbench .re-center-layout .re-listing {
+  overflow: auto;
+}
+.workbench .re-listing > * + * {
+  margin-top: 4px;
+}
+.workbench .re-listing > p {
+  margin-block: 4px;
+}

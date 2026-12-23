@@ -1,3 +1,5 @@
+import { PdfSummary } from './PdfInspector'
+import { FormatCoverage } from './FormatCoverage'
 import { useState } from 'react'
 import { human } from '../engines/binary'
 import type { Workspace } from '../app/model'
@@ -23,14 +25,20 @@ export function Overview({ w }: { w: Workspace }) {
           before relying on the filename.
         </p>
       )}
+      {data.formatAnalysis?.pdf && <PdfSummary pdf={data.formatAnalysis.pdf} />}
+      {data.formatAnalysis && <FormatCoverage analysis={data.formatAnalysis} />}
       <div className="tools case-links">
-        <a href="#findings">{w.findings.length} findings →</a>
+        <a href="#findings">
+          {w.findings.length + (data.formatAnalysis?.pdfFindings?.length ?? 0)} findings →
+        </a>
         <a href="#structure">
-          {identity.format === 'ELF'
-            ? 'ELF Inspector'
-            : identity.format === 'Windows PE'
-              ? 'PE Inspector'
-              : 'File Structure'}{' '}
+          {identity.format === 'PDF'
+            ? 'PDF Inspector'
+            : identity.format === 'ELF'
+              ? 'ELF Inspector'
+              : identity.format === 'Windows PE'
+                ? 'PE Inspector'
+                : 'File Structure'}{' '}
           →
         </a>
       </div>
@@ -39,7 +47,13 @@ export function Overview({ w }: { w: Workspace }) {
           [
             ['file', identity.format, 'File format'],
             ['strings', strings.rows.length, 'Strings'],
-            ['ioc', strings.indicators.length, 'Candidate IOCs'],
+            [
+              'ioc',
+              data.formatAnalysis?.pdf
+                ? (data.formatAnalysis.indicators?.length ?? 0)
+                : strings.indicators.length,
+              data.formatAnalysis?.pdf ? 'Contextual IOCs' : 'Candidate IOCs',
+            ],
             ['entropy', distribution.global.toFixed(3), 'Bits per byte'],
           ] as const
         ).map(([k, v, label]) => (
@@ -111,7 +125,7 @@ export function FileInfo({ w }: { w: Workspace }) {
           'Extension mismatch': i.mismatch === null ? 'Not evaluated' : i.mismatch ? 'Yes' : 'No',
           Architecture: i.arch,
           'Byte order': i.endian,
-          'Metadata scope': ['ELF', 'Windows PE'].includes(i.format) ? (
+          'Metadata scope': ['ELF', 'Windows PE', 'PDF'].includes(i.format) ? (
             <a href="#structure">View available fields and sections</a>
           ) : i.confidence === 'Header' ? (
             'Selected header fields only'

@@ -5,6 +5,7 @@ import { Library } from '../features/Library'
 import { files } from './fixtures'
 import { lessonOffset } from '../engines/re/exercise'
 import { sampleById, type Start, type Sample } from './library'
+import { PdfInspector } from '../features/PdfInspector'
 import { StructureView } from '../features/StructureView'
 import { Case, Timeline } from '../features/Case'
 import { Notebook } from '../features/Notebook'
@@ -637,6 +638,8 @@ function Session({ clear }: { clear: () => void }) {
         return <Findings w={w} version={version} />
       case 'strings':
       case 'ioc':
+        if (page === 'ioc' && w.data.formatAnalysis?.pdf)
+          return <PdfInspector key={'pdf-ioc-' + hash(w.data)} w={w} initial="Indicators" />
         return <Explorer key={page} w={w} ioc={page === 'ioc'} />
       case 'hex':
         return <Hex w={w} resume={resume?.selected} />
@@ -652,6 +655,7 @@ function Session({ clear }: { clear: () => void }) {
           />
         )
       case 'structure':
+        if (w.data.formatAnalysis?.pdf) return <PdfInspector key={'pdf-' + hash(w.data)} w={w} />
         return (
           <>
             <StructureView w={w} />
@@ -750,30 +754,38 @@ function Session({ clear }: { clear: () => void }) {
         {groups.map(([group, ...items]) => (
           <section key={group}>
             <h3>{group}</h3>
-            {items.map((id) => (
-              <a
-                key={id}
-                href={'#' + id}
-                title={titles[id]}
-                aria-label={titles[id]}
-                aria-current={page === id ? 'page' : undefined}
-                onClick={() => drawer(false)}
-              >
-                <Icon name={id} />
-                <span>{titles[id]}</span>
-                {(id === 'notebook' || (data && ['strings', 'ioc', 'findings'].includes(id))) && (
-                  <small>
-                    {id === 'strings'
-                      ? data!.strings.rows.length
-                      : id === 'ioc'
-                        ? data!.strings.indicators.length
-                        : id === 'findings'
-                          ? observations.length
-                          : s.c.evidence.length}
-                  </small>
-                )}
-              </a>
-            ))}
+            {items
+              .filter((id) => !(data?.identity.format === 'PDF' && id === 'reverse'))
+              .map((id) => (
+                <a
+                  key={id}
+                  href={'#' + id}
+                  title={id === 'structure' && data?.formatAnalysis?.pdf ? 'PDF Inspector' : titles[id]}
+                  aria-label={
+                    id === 'structure' && data?.formatAnalysis?.pdf ? 'PDF Inspector' : titles[id]
+                  }
+                  aria-current={page === id ? 'page' : undefined}
+                  onClick={() => drawer(false)}
+                >
+                  <Icon name={id} />
+                  <span>
+                    {id === 'structure' && data?.formatAnalysis?.pdf ? 'PDF Inspector' : titles[id]}
+                  </span>
+                  {(id === 'notebook' || (data && ['strings', 'ioc', 'findings'].includes(id))) && (
+                    <small>
+                      {id === 'strings'
+                        ? data!.strings.rows.length
+                        : id === 'ioc'
+                          ? data!.formatAnalysis?.pdf
+                            ? (data!.formatAnalysis.indicators?.length ?? 0)
+                            : data!.strings.indicators.length
+                          : id === 'findings'
+                            ? observations.length + (data?.formatAnalysis?.pdfFindings?.length ?? 0)
+                            : s.c.evidence.length}
+                    </small>
+                  )}
+                </a>
+              ))}
           </section>
         ))}
         <button

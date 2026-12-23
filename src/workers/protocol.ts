@@ -5,6 +5,7 @@ import type { extract } from '../engines/strings'
 export type Extraction = ReturnType<typeof extract>
 export type Distribution = ReturnType<typeof entropy>
 export type Analysis = {
+  formatAnalysis?: import('../engines/formats/model').FormatAnalysis
   structure: Structure
   bytes: Uint8Array<ArrayBuffer>
   identity: ReturnType<typeof identify>

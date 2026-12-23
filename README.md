@@ -1,6 +1,6 @@
 # Binary Analysis Studio
 
-**BAS 1.5.2** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
+**BAS 1.6.0** is a local, read-only static file inspector by [Gabriel Reis Santos](https://gabrielreissantos.com). Runs in a desktop or mobile browser without an account or analysis service. Intended for local evaluation. No production release has been authorized.
 
 _Offense by curiosity. Defense by design._
 
@@ -22,13 +22,21 @@ To try the domain workspace without contacting a provider, inspect `store.exampl
 1. Open **Sample Library**, select **Suspicious Invoice** and choose **Start Analysis**, or drag one file up to 32 MiB into the workspace. Quick inspection replaces the current file. Create an investigation first to retain evidence across changes.
 2. Check File Information for format evidence, extension consistency, browser metadata and SHA-256/384/512. Paste a trusted hexadecimal digest to compare.
 3. Filter Strings or IOC Explorer. Click a value for context or its offset for Hex Explorer. Use the Inspector to compare numeric interpretations. The Entropy chart links block ranges to the same selection.
-4. Open **File Structure** for the PE or ELF inspector. Inspect a field for its interpretation and raw bytes. An offset selects that field in Hex. A reference opens the corresponding validated range.
+4. Open **PDF Inspector** for document objects, streams, inert actions, attachments and contextual indicators, or **File Structure** for the PE/ELF inspector. Inspect a field for its interpretation and raw bytes. An offset selects that field in Hex. A reference opens the corresponding validated range.
 5. In **Findings**, filter by severity or category, expand the evidence and review alternative explanations. Follow a related tool to see overlapping ranges. Use **Show all ranges** to remove that restriction. Findings JSON includes all matching observations and excludes notebook notes.
 6. Save a range and annotate it in Notebook. Export selected evidence as JSON only when appropriate. Clear Session drops in-app state. It cannot revoke downloaded copies or clear the system clipboard.
 
+PE/ELF inspectors also expose [source-linked TLS and ELF metadata](docs/PE_ELF_METADATA.md), with declarations separated from runtime security claims.
+
 The optional disassembly view uses a pinned local [iced-x86 build](docs/RE_DECODER.md). All parsed content is untrusted. No provider or external lookup is enabled by default. No API key or model is required. See [privacy](PRIVACY.md), [security](SECURITY.md) and [limitations](KNOWN_LIMITATIONS.md).
 
+## PDF investigation
+
+The [PDF Inspector](docs/PDF_ANALYSIS.md) adds bounded local structure/stream decoding, source-linked actions, attachments, a reference graph, contextual indicator classifications and format-aware reports. Names remain PDF syntax; decoded positions retain separate artifact coordinates. C2PA declarations are unverified provenance. Content stays inert. Open your own harmless PDF through the file picker; the older built-in Suspicious Invoice lesson remains its separate teaching fixture. The master format roadmap is still in Stage 1; Office, archive, email and other planned parsers are not implemented.
+
 ## Reverse Engineering
+
+The [shared RE workspace](docs/RE_WORKSPACE.md) adds searchable explorer categories, bounded location tabs, synchronized Hex, retained instruction drafts, resizable panels, contextual commands and a reference/search/diagnostic/progress/teaching dock. The [master format-analysis roadmap](docs/MASTER_DEVELOPMENT_ROADMAP.md) is the next development priority; planned parsers are not current capabilities.
 
 Open the [Sample Library](docs/SAMPLE_LIBRARY.md) at `/#samples`. Start **Conditional Logic** and choose **Guided Mode** to compare C with machine code. Select the comparison, follow **Control Flow** and predict the result for 8. **Loop Example** also links the instructions to educational pseudocode.
 

@@ -1,13 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { titles, type Page } from '../app/model'
 import { Icon } from '../components/Icon'
-export function Palette({ close }: { close: () => void }) {
+export type Command = { id: string; label: string; run: () => void }
+export function Palette({
+  close,
+  commands,
+  title = 'Command palette',
+}: {
+  close: () => void
+  commands?: Command[]
+  title?: string
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   const [q, set] = useState(''),
     [index, move] = useState(0)
-  const rows = (Object.keys(titles) as Page[]).filter((p) =>
-    titles[p].toLowerCase().includes(q.toLowerCase()),
-  )
+  const available: Command[] =
+    commands ??
+    (Object.keys(titles) as Page[]).map((p) => ({
+      id: p,
+      label: titles[p],
+      run: () => {
+        location.hash = p
+      },
+    }))
+  const rows = available.filter((c) => c.label.toLowerCase().includes(q.toLowerCase()))
   useEffect(() => {
     const el = ref.current!
     el.showModal()
@@ -16,13 +32,13 @@ export function Palette({ close }: { close: () => void }) {
   useEffect(() => {
     ref.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
   }, [index])
-  function go(p: Page) {
-    location.hash = p
+  function go(p: Command) {
+    p.run()
     close()
   }
   return (
     <dialog
-      aria-label="Command palette"
+      aria-label={title}
       ref={ref}
       onCancel={close}
       onKeyDown={(e) => {
@@ -40,8 +56,8 @@ export function Palette({ close }: { close: () => void }) {
         <input
           autoFocus
           type="search"
-          placeholder="Go to workspace…"
-          aria-label="Find workspace"
+          placeholder={commands ? 'Find a workspace action…' : 'Go to workspace…'}
+          aria-label={commands ? 'Find command' : 'Find workspace'}
           maxLength={100}
           value={q}
           onChange={(e) => {
@@ -51,11 +67,11 @@ export function Palette({ close }: { close: () => void }) {
         />
         <button onClick={close}>Close</button>
       </div>
-      <div role="listbox" aria-label="Workspaces">
+      <div role="listbox" aria-label={commands ? 'Commands' : 'Workspaces'}>
         {rows.map((p, i) => (
-          <button role="option" aria-selected={i === index} key={p} onClick={() => go(p)}>
-            <Icon name={p} />
-            {titles[p]}
+          <button role="option" aria-selected={i === index} key={p.id} onClick={() => go(p)}>
+            {!commands && <Icon name={p.id as Page} />}
+            {p.label}
           </button>
         ))}
       </div>

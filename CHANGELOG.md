@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6.2 · PE/ELF metadata checkpoint · 2026-12-23
+
+Added bounded PE32/PE32+ TLS fields, template/index mapping and callback declarations with source-linked pointer/target validation. Added ELF ABI/version, inert interpreter metadata and explicit GNU stack/RELRO segment labels. These remain static declarations, not execution or security enforcement claims. Added original synthetic and independently compiled/readelf-inspected fixtures. All 600 local checks and three edition guards passed, with actual desktop/mobile metadata review and a final three-browser source-navigation rerun. Paused at user request with exact source/web archives and deployment handoff. The immutable earlier checkpoints are preserved; the larger Stage 1 remains unfinished. No commit, push or deployment.
+
+## 1.6.1 · PDF investigation checkpoint · 2026-12-23
+
+Added the original bounded PDF parser, real worker integration and inert inspector for objects/references, streams, actions, attachments and literal-only decoded text. Preserved artifact coordinates/ancestry; corrected PDF syntax/provenance IOC context, retained occurrence locations, added local reserved-address classification and versioned declaration findings. PDF reports include actual evidence and privacy-filtered projections. Exact invoice and malformed/cycle/encryption/filter/browser regressions added. All 588 local regression/performance checks and three edition-policy guards passed. Visual review corrected encoded stream data being mistaken for IOC text and verified distinct occurrence context. The broader master Stage 1 remains unfinished. No commit, push or publication.
+
+## Format architecture • Stage 0 • 2026-12-23
+
+Added a shared typed parser registry, artifact/evidence locations, validated parentage and transformation lengths, aggregate budgets and explicit capability/coverage states. Adapted existing PE/ELF results without replacing their parsers; added worker integration and honest capability coverage. Preserved the exact harmless invoice fixture and captured the unsupported-PDF before-state. All 517 regression/performance checks and three edition guards passed. Dedicated PDF parsing, context-aware IOC corrections and format-aware reporting are the next milestone; they are not yet implemented.
+
+## 1.6.0 • Workspace development • 2026-12-23
+
+Added a shared local RE workspace around existing analysis components: searchable explorer categories, eight bounded source-location tabs, synchronized Hex split, retained inspector drafts, reference/search/diagnostic/progress dock and an embedded isolated teaching CPU with retained history. Added pointer/keyboard resize, density/text controls, a contextual command palette and instruction menus. Existing decoding, inference and pseudocode limitations remain explicit. Verified with 503 checks, all three build-policy guards and four inspected desktop/mobile captures. Screenshot and cross-browser findings were fixed without weakening existing regressions. No commit, push or publication.
+
 ## 1.5.2 • Local development • 2026-12-23
 
 Kept URL Intelligence browser-only on the existing Pages architecture. Added fail-closed checks for the exact strict, offline and opt-in build policies and client inclusion before the manual Pages artifact is staged. Separated malformed provider records from network/CORS failures, cancelled over-budget response streams and preserved earlier evidence on every failed lookup. Empty DNS answers now remain distinguishable from unavailable records. Expanded independent real-browser provider checks and malformed/oversized-response regressions. Retained in-memory reverse source navigation and domain-only disclosure; public IP registration stays local/import-only. No commit, push or publication.

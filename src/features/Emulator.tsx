@@ -4,15 +4,15 @@ import { TeachingSession, ended, type CpuStatus } from '../workers/teaching'
 import { hex } from '../engines/binary'
 import '../styles/teaching.css'
 
-type Props = { activity: (active: boolean) => void; learning: boolean }
+type Props = { embedded?: boolean; activity: (active: boolean) => void; learning: boolean }
 
-export function Emulator({ activity, learning }: Props) {
+export function Emulator({ activity, learning, embedded = false }: Props) {
   const [id, choose] = useState(0)
   const [epoch, reset] = useState(0)
   return (
     <>
       <div className="tools">
-        <h1>Educational Emulator</h1>
+        {embedded ? <h2>Educational Emulator · isolated exercises</h2> : <h1>Educational Emulator</h1>}
         <div className="spacer" />
         <a href="#reverse">Reverse Engineering</a>
       </div>
